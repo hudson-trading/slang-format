@@ -137,7 +137,8 @@ static FormatResult formatImpl(
     std::string_view filename,
     std::string_view input,
     const format::Config& config,
-    FormatStage stage
+    FormatStage stage,
+    bool& rendered
 ) {
 
     FormatResult result = {};
@@ -281,15 +282,16 @@ static FormatResult formatImpl(
 
     // Run Formatter and validate CST
     try {
-        auto rendered = runPipeline(root, config, stage, sm, result.diagnostics);
-        result.formatted = std::move(rendered.text);
+        auto pipeline = runPipeline(root, config, stage, sm, result.diagnostics);
+        result.formatted = std::move(pipeline.text);
+        rendered = true;
 
         // The layout pass is an independently meaningful output, even when
         // the caller requested alignment. Validate the boundary itself so an
         // alignment reparse cannot hide a layout-stage token/trivia bug.
         if (stage == FormatStage::Aligned) {
             auto layoutTree = SyntaxTree::fromFileInMemory(
-                rendered.layoutText, sm, fmt::format("{} (layout)", filename), "", optionsBag
+                pipeline.layoutText, sm, fmt::format("{} (layout)", filename), "", optionsBag
             );
             if (!layoutTree) {
                 result.diagnostics.push_back(
@@ -366,16 +368,48 @@ FormatResult format(
     FormatStage stage
 ) {
     FormatResult result;
+    // Parse and validate with LF throughout, including inside opaque comments and macros.
+    std::string normalized;
+    std::string_view source = input;
+    if (input.find("\r\n") != std::string_view::npos) {
+        normalized.reserve(input.size());
+        for (size_t i = 0; i < input.size(); i++) {
+            if (input[i] != '\r' || i + 1 >= input.size() || input[i + 1] != '\n')
+                normalized.push_back(input[i]);
+        }
+        source = normalized;
+    }
+    bool rendered = false;
     try {
-        result = formatImpl(filename, input, config, stage);
+        result = formatImpl(filename, source, config, stage, rendered);
     }
     catch (const FormatDepthLimitError& e) {
         result.formatted = input;
         result.diagnostics.push_back({FormatDiagnosticKind::DepthLimit, e.what(), std::nullopt});
+        return result;
     }
     catch (const std::exception& e) {
         result.formatted = input;
         result.diagnostics.push_back({FormatDiagnosticKind::InternalError, e.what(), std::nullopt});
+        return result;
+    }
+    // Skipped files retain their original bytes, including mixed line endings.
+    if (!rendered) {
+        result.formatted = input;
+        return result;
+    }
+
+    // The first line ending of the input decides the convention for the whole file.
+    if (size_t firstLf = input.find('\n');
+        firstLf != std::string_view::npos && firstLf > 0 && input[firstLf - 1] == '\r') {
+        std::string converted;
+        converted.reserve(result.formatted.size() + std::ranges::count(result.formatted, '\n'));
+        for (char c : result.formatted) {
+            if (c == '\n')
+                converted.push_back('\r');
+            converted.push_back(c);
+        }
+        result.formatted = std::move(converted);
     }
     return result;
 }

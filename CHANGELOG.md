@@ -9,6 +9,8 @@ releases are independent from slang-server releases.
   tooling into the standalone `slang-format` repository.
 - Expose the `slang::format` CMake target for in-process embedding.
 - Report formatter-owned version metadata from `slang-format --version`.
+- Keep the input's line-ending convention: the first LF or CRLF is used for the
+  whole formatted file instead of always writing LF.
 
 ## 0.1.0
 
