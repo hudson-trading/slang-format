@@ -74,6 +74,8 @@ struct NormalizedTrivia {
     bool endsLine = false;
     int conditionalDepthChange = 0;
     size_t lineBreakCount = 2;
+    /// The empty lines fall inside a format-off region.
+    bool preserveEmptyLines = false;
 };
 
 struct NormalizedToken {
