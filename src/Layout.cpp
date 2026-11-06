@@ -172,14 +172,36 @@ private:
         return static_cast<int>(count);
     }
 
+    bool indentDirectivesFromColumn0() const {
+        return config.directiveIndent.get() == DirectiveIndent::column0;
+    }
+
+    /// Columns one level of conditional nesting adds to the code inside it.
+    int conditionalIndentWidth() const {
+        return indentDirectivesFromColumn0() ? 0 : static_cast<int>(config.indentWidth.get());
+    }
+
     void reindentConditionalLine() {
         if (!lineStart || conditionalDepth == itemFinalConditionalDepth)
             return;
         int relativeDepth = static_cast<int>(conditionalDepth) -
                             static_cast<int>(itemFinalConditionalDepth);
-        append(builder.indent(
-            relativeDepth * static_cast<int>(config.indentWidth.get()), builder.hardLine()
-        ));
+        append(builder.indent(relativeDepth * conditionalIndentWidth(), builder.hardLine()));
+    }
+
+    /// Identify a conditional directive at the start of a left-trimmed inactive line.
+    static SyntaxKind leadingConditionalDirective(std::string_view line) {
+        if (!line.starts_with('`'))
+            return SyntaxKind::Unknown;
+        line.remove_prefix(1);
+        auto end = std::ranges::find_if_not(line, [](char c) {
+            return slang::isValidCIdChar(c) || c == '$';
+        });
+        auto kind = LexerFacts::getDirectiveKind(line.substr(0, end - line.begin()), false);
+        return ConditionalBranchDirectiveSyntax::isKind(kind) ||
+                       UnconditionalBranchDirectiveSyntax::isKind(kind)
+                   ? kind
+                   : SyntaxKind::Unknown;
     }
 
     void emitConditionalVerbatim(
@@ -210,9 +232,11 @@ private:
                    slang::isTabOrSpace(text[lineStartOffset + indent])) {
                 indent++;
             }
-            bool hasContent = lineStartOffset + indent < lineEnd &&
-                              !slang::isNewline(text[lineStartOffset + indent]);
-            if (hasContent && !protectedLines.contains(lineStartOffset))
+            auto line = text.substr(lineStartOffset + indent, lineEnd - lineStartOffset - indent);
+            bool hasContent = !line.empty() && !slang::isNewline(line.front());
+            if (hasContent && !protectedLines.contains(lineStartOffset) &&
+                (!indentDirectivesFromColumn0() ||
+                 leadingConditionalDirective(line) == SyntaxKind::Unknown))
                 subparseBaseline = std::min(subparseBaseline, indent);
             lineStartOffset = lineEnd == text.size() ? text.size() : lineEnd + 1;
         }
@@ -268,8 +292,10 @@ private:
             if (config.columnLimit.get()) {
                 // Branch text is rendered at column zero and reindented into its parent later.
                 size_t branchIndent = structuralIndent +
-                                      conditionalDepth * config.indentWidth.get();
-                if (dedentListConditionalDirective && branchIndent >= config.indentWidth.get())
+                                      conditionalDepth *
+                                          static_cast<size_t>(conditionalIndentWidth());
+                if (!indentDirectivesFromColumn0() && dedentListConditionalDirective &&
+                    branchIndent >= config.indentWidth.get())
                     branchIndent -= config.indentWidth.get();
                 branchConfig.columnLimit = static_cast<uint32_t>(
                     config.columnLimit.get() > branchIndent
@@ -327,7 +353,9 @@ private:
                    slang::isTabOrSpace(text[lineStartOffset + indent])) {
                 indent++;
             }
-            if (lineStartOffset + indent < lineEnd) {
+            auto line = text.substr(lineStartOffset + indent, lineEnd - lineStartOffset - indent);
+            if (!line.empty() && (!indentDirectivesFromColumn0() ||
+                                  leadingConditionalDirective(line) == SyntaxKind::Unknown)) {
                 baseline = indent;
                 break;
             }
@@ -337,7 +365,7 @@ private:
         std::vector<size_t> nestedConditionalIndents;
         size_t listIndent = !memberOwned && conditionalDepth > itemFinalConditionalDepth &&
                                     !dedentListConditionalDirective
-                                ? config.indentWidth.get()
+                                ? static_cast<size_t>(conditionalIndentWidth())
                                 : 0;
         lineStartOffset = 0;
         bool firstLine = true;
@@ -359,8 +387,10 @@ private:
                 indent++;
             }
             auto line = text.substr(lineStartOffset + indent, lineEnd - lineStartOffset - indent);
-            bool closesNested = line.starts_with("`else") || line.starts_with("`elsif") ||
-                                line.starts_with("`endif");
+            auto directiveKind = leadingConditionalDirective(line);
+            bool closesNested = directiveKind == SyntaxKind::ElseDirective ||
+                                directiveKind == SyntaxKind::ElsIfDirective ||
+                                directiveKind == SyntaxKind::EndIfDirective;
             if (closesNested && !nestedConditionalIndents.empty())
                 nestedConditionalIndents.pop_back();
             size_t relativeIndent = memberOwned          ? 0
@@ -369,7 +399,15 @@ private:
             if (!nestedConditionalIndents.empty())
                 relativeIndent = std::max(relativeIndent, nestedConditionalIndents.back());
             relativeIndent += listIndent;
-            if (line.empty()) {
+            if (indentDirectivesFromColumn0() && directiveKind != SyntaxKind::Unknown &&
+                (!firstLine || lineStart)) {
+                if (!firstLine || !memberOwned)
+                    append(builder.hardLine());
+                append(builder.absoluteText(line));
+                blankLineRun = 0;
+                firstLine = false;
+            }
+            else if (line.empty()) {
                 blankLineRun++;
                 append(builder.indent(
                     static_cast<int>(relativeIndent),
@@ -406,8 +444,8 @@ private:
                                   )
                 );
             }
-            if (line.starts_with("`ifdef") || line.starts_with("`ifndef") ||
-                line.starts_with("`else") || line.starts_with("`elsif")) {
+            if (!indentDirectivesFromColumn0() && directiveKind != SyntaxKind::Unknown &&
+                directiveKind != SyntaxKind::EndIfDirective) {
                 nestedConditionalIndents.push_back(
                     relativeIndent - listIndent + config.indentWidth.get()
                 );
@@ -651,9 +689,8 @@ private:
                     int relativeDepth = static_cast<int>(conditionalDepth) -
                                         static_cast<int>(itemFinalConditionalDepth);
                     if (relativeDepth) {
-                        directive = builder.indent(
-                            relativeDepth * static_cast<int>(config.indentWidth.get()), directive
-                        );
+                        directive =
+                            builder.indent(relativeDepth * conditionalIndentWidth(), directive);
                     }
                     append(directive);
                 }
@@ -699,12 +736,13 @@ private:
                 if (kind == SyntaxKind::EndIfDirective && !conditionalAssignmentStack.empty()) {
                     conditionalAssignmentStack.pop_back();
                 }
-                auto directive =
-                    builder.concat({builder.hardLine(), builder.verbatim(trivia.text)});
+                auto text = indentDirectivesFromColumn0() ? builder.absoluteText(trivia.text)
+                                                          : builder.verbatim(trivia.text);
+                auto directive = builder.concat({builder.hardLine(), text});
                 int relativeDepth = static_cast<int>(conditionalDepth) -
                                     static_cast<int>(itemFinalConditionalDepth) -
                                     (dedentListConditionalDirective ? 1 : 0);
-                if (relativeDepth) {
+                if (relativeDepth && !indentDirectivesFromColumn0()) {
                     directive = builder.indent(
                         relativeDepth * static_cast<int>(config.indentWidth.get()), directive
                     );
@@ -3023,7 +3061,8 @@ private:
             if (!item)
                 continue;
 
-            size_t relativeConditionalDepth = conditionalDepth > listConditionalDepth
+            size_t relativeConditionalDepth = conditionalDepth > listConditionalDepth &&
+                                                      !indentDirectivesFromColumn0()
                                                   ? conditionalDepth - listConditionalDepth
                                                   : 0;
             int itemIndent = 0;

@@ -74,6 +74,14 @@
               "type": "null"
             }
           ]
+        },
+        "directiveIndent": {
+          "type": "string",
+          "description": "Placement of conditional directives (ifdef, ifndef, elsif, else, endif) that start a line. \"code\" indents them with the surrounding code and indents the code between them one more level. \"column0\" puts every such directive at column 0, however deeply nested, and code keeps its structural indent. Other directives, and conditional directives that follow code on the same line, are unaffected",
+          "enum": [
+            "code",
+            "column0"
+          ]
         }
       },
       "required": []
