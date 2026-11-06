@@ -11,9 +11,10 @@ module column0_inactive;
     initial begin
         `ifndef SYNTHESIS
             $display("sim");
-        `else `ifdef FPGA
-            $display("fpga");
-                    `endif
+        `else
+            `ifdef FPGA
+                $display("fpga");
+            `endif
         `endif
     end
 
