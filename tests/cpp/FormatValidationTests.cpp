@@ -1396,3 +1396,42 @@ TEST_CASE("unsafe directive and container recovery preserves source") {
         }
     }
 }
+
+TEST_CASE("shared conditional directives match the split spelling") {
+    constexpr std::string_view joined = R"(module m;
+`ifdef A
+logic a;
+`else `ifdef B
+logic b;
+`else
+logic c;
+`endif `endif
+endmodule
+)";
+    for (auto stage : {format::FormatStage::Layout, format::FormatStage::Aligned}) {
+        auto result = format::format("joined.sv", joined, {}, stage);
+        CHECK(result.hasDiagnostic(format::FormatDiagnosticKind::NotIdempotent));
+        CHECK(result.formatted == R"(module m;
+        `ifdef A
+            logic a;
+        `else
+            `ifdef B
+                logic b; `else logic c;
+        `endif
+    `endif
+endmodule
+)");
+    }
+}
+
+TEST_CASE("default line endings for CRLF and mixed files") {
+    for (std::string_view source :
+         {"module m;\r\nendmodule\r\n", "module m;\r\nendmodule\n", "module m;\nendmodule\r\n",
+          "\xef\xbb\xbfmodule m;\r\nendmodule\n"}) {
+        for (auto stage : {format::FormatStage::Layout, format::FormatStage::Aligned}) {
+            auto result = format::format("endings.sv", source, {}, stage);
+            REQUIRE(result.isUsable());
+            CHECK(result.formatted == "module m;\nendmodule\n");
+        }
+    }
+}
