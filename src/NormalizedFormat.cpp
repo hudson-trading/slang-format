@@ -95,7 +95,11 @@ std::string syntaxText(const SyntaxNode& syntax, const SourceManager* sourceMana
     return result;
 }
 
-std::string disabledText(const SyntaxNode& syntax, const SourceManager* sourceManager) {
+std::string disabledText(
+    const SyntaxNode& syntax,
+    const SourceManager* sourceManager,
+    bool standaloneDirective = false
+) {
     const TokenList* disabled = nullptr;
     if (ConditionalBranchDirectiveSyntax::isKind(syntax.kind))
         disabled = &syntax.as<ConditionalBranchDirectiveSyntax>().disabledTokens;
@@ -117,6 +121,12 @@ std::string disabledText(const SyntaxNode& syntax, const SourceManager* sourceMa
                 result.append(trivia.getRawText());
             }
         }
+        // An inactive branch starts with raw lexer tokens. Give a joined conditional
+        // opener its own line before the branch is reparsed for layout.
+        if (standaloneDirective && token.kind == TokenKind::Directive &&
+            isConditionalDirective(token.directiveKind()) &&
+            std::ranges::all_of(result, isTabOrSpace))
+            result = "\n";
         result.append(token.rawText());
     }
     return result;
@@ -1220,6 +1230,17 @@ private:
                     TriviaPlacement placement = !hadLineBreak && lineBreaks == 0 && previous
                                                     ? TriviaPlacement::Inline
                                                     : TriviaPlacement::Standalone;
+                    // A conditional directive written on the same line as a standalone
+                    // directive (`else `ifdef B, `endif `endif) is standalone too: placing it
+                    // inline would pull its branch onto the previous code line.
+                    if (placement == TriviaPlacement::Inline &&
+                        isConditionalDirective(syntax.kind) && !current.leading.empty() &&
+                        (current.leading.back().kind ==
+                             NormalizedTriviaKind::ConditionalDirective ||
+                         current.leading.back().kind == NormalizedTriviaKind::Directive) &&
+                        current.leading.back().placement == TriviaPlacement::Standalone) {
+                        placement = TriviaPlacement::Standalone;
+                    }
                     if (isConditionalDirective(syntax.kind)) {
                         // Keep the whole conditional in the opening directive's
                         // context even when its body introduces line breaks.
@@ -1269,7 +1290,9 @@ private:
                     previousDirectiveIndex = lastDirectiveIndex;
                     previousDirectiveSyntax = &syntax;
                     if (isConditionalDirective(syntax.kind)) {
-                        auto disabled = disabledText(syntax, sourceManager);
+                        auto disabled = disabledText(
+                            syntax, sourceManager, placement == TriviaPlacement::Standalone
+                        );
                         if (!disabled.empty()) {
                             size_t lineEnd = disabled.find('\n');
                             auto firstLine = std::string_view(disabled).substr(0, lineEnd);

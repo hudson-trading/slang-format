@@ -1410,17 +1410,13 @@ endmodule
 )";
     for (auto stage : {format::FormatStage::Layout, format::FormatStage::Aligned}) {
         auto result = format::format("joined.sv", joined, {}, stage);
-        CHECK(result.hasDiagnostic(format::FormatDiagnosticKind::NotIdempotent));
-        CHECK(result.formatted == R"(module m;
-        `ifdef A
-            logic a;
-        `else
-            `ifdef B
-                logic b; `else logic c;
-        `endif
-    `endif
-endmodule
-)");
+        REQUIRE(result.isUsable());
+        std::string split(joined);
+        split.replace(split.find("else `ifdef") + 4, 1, "\n");
+        split.replace(split.find("endif `endif") + 5, 1, "\n");
+        auto separate = format::format("split.sv", split, {}, stage);
+        REQUIRE(separate.isUsable());
+        CHECK(result.formatted == separate.formatted);
     }
 }
 

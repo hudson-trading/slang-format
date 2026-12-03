@@ -4,8 +4,9 @@
 module active_outer;
     `ifndef OUTER
         logic a;
-    `else `ifdef INNER
-        logic b;
+    `else
+        `ifdef INNER
+            logic b;
         `else
             logic c;
         `endif
