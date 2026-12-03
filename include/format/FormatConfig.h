@@ -21,6 +21,14 @@ namespace format {
 /// Default recursion budget for parsing and formatter syntax traversal.
 inline constexpr uint32_t defaultMaxSyntaxDepth = 512;
 
+/// Placement of conditional compilation directives.
+enum class DirectiveIndent {
+    /// Indent directives with the surrounding code; code between them is indented one level.
+    code,
+    /// Put every directive at column 0. Code keeps its structural indent.
+    column0,
+};
+
 /// Controls alignment padding and separation into groups.
 struct AlignConfig {
 
@@ -90,6 +98,15 @@ struct Config {
         "null keeps every empty line",
         std::optional<uint32_t>>
         maxEmptyLines = std::nullopt;
+
+    rfl::Description<
+        "Placement of conditional directives (ifdef, ifndef, elsif, else, endif) that start "
+        "a line. \"code\" indents them with the surrounding code and indents the code "
+        "between them one more level. \"column0\" puts every such directive at column 0, "
+        "however deeply nested, and code keeps its structural indent. Other directives, and "
+        "conditional directives that follow code on the same line, are unaffected",
+        DirectiveIndent>
+        directiveIndent = DirectiveIndent::code;
 };
 
 /// Find `.slang/format.json` by walking from startDir toward the filesystem root.

@@ -86,6 +86,14 @@ File or directory paths relative to the project root containing .slang/. When th
 
 Maximum number of consecutive empty lines to keep (1-1000000); longer runs are reduced to this many. Comments and slang-format: off regions are unchanged. null keeps every empty line
 
+### `directiveIndent`
+
+**Type:** `string`
+
+**Default:** `"code"`
+
+Placement of conditional directives (ifdef, ifndef, elsif, else, endif) that start a line. "code" indents them with the surrounding code and indents the code between them one more level. "column0" puts every such directive at column 0, however deeply nested, and code keeps its structural indent. Other directives, and conditional directives that follow code on the same line, are unaffected
+
 ### `alignment.paddingLimit`
 
 **Type:** `integer | null`

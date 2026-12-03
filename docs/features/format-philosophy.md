@@ -75,7 +75,7 @@ end
 
 ## Ifdef Indentation
 
-In member lists, preprocessor conditional directives (`ifdef`/`ifndef`/`else`/`elsif`/`endif`) are indented as structural blocks, not placed flush left at column 0. The content between an `ifdef` and its matching `else`/`endif` is indented one level deeper:
+By default, conditional directives in member lists follow the surrounding code and indent their branches one level deeper. With `directiveIndent` set to `"column0"`, every conditional directive that starts a line goes to column zero, however deeply nested, and code inside the branches keeps its structural indentation. The default produces this layout:
 
 ```systemverilog
 module top;

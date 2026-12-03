@@ -64,7 +64,8 @@ repos:
             # A batch can contain only tracked fixtures excluded by .gitignore.
             args: [--no-error-on-unmatched-pattern]
             files: ^.*\.(ts|js|json|yml|yaml)$
-            exclude: ^external/.*
+            # genconfig.py owns the generated schema, including its enum arrays.
+            exclude: ^(external/|schemas/format\.schema\.json$)
 
     - repo: https://github.com/astral-sh/ruff-pre-commit
       # Ruff version.
