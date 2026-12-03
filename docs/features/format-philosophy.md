@@ -6,6 +6,7 @@ Some things are preserved from the original source:
 
 - **Macro definitions and argument contents** — these are emitted verbatim since modifying them could change macro expansion, including stringification. Whitespace within an argument in a macro invocation is preserved.
 - **Blank lines within lists** — blank lines between module members and port declarations preserve logical groupings. Set `maxEmptyLines` to limit consecutive empty lines.
+- **Line endings** — the first LF or CRLF in the input is used for the whole formatted file, with LF when the input has no line ending.
 
 ## Formatter Passes
 

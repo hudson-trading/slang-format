@@ -1422,13 +1422,21 @@ endmodule
 }
 
 TEST_CASE("default line endings for CRLF and mixed files") {
-    for (std::string_view source :
-         {"module m;\r\nendmodule\r\n", "module m;\r\nendmodule\n", "module m;\nendmodule\r\n",
-          "\xef\xbb\xbfmodule m;\r\nendmodule\n"}) {
+    constexpr std::string_view lf = "module m;\nendmodule\n";
+    constexpr std::string_view crlf = "module m;\r\nendmodule\r\n";
+    for (auto [source, expected] : {
+             std::pair{crlf, crlf},
+             {"module m;\r\nendmodule\n", crlf},
+             {"module m;\nendmodule\r\n", lf},
+             {"\xef\xbb\xbfmodule m;\r\nendmodule\n", crlf},
+             {"module m; endmodule", lf},
+             {"module m; endmodule\r\n", crlf},
+         }) {
         for (auto stage : {format::FormatStage::Layout, format::FormatStage::Aligned}) {
             auto result = format::format("endings.sv", source, {}, stage);
             REQUIRE(result.isUsable());
-            CHECK(result.formatted == "module m;\nendmodule\n");
+            CHECK(result.formatted == expected);
+            CHECK(format::format("endings.sv", result.formatted, {}, stage).formatted == expected);
         }
     }
 }
@@ -1511,5 +1519,36 @@ endmodule
             CHECK(again.diagnostics.empty());
             CHECK(again.formatted == result.formatted);
         }
+    }
+}
+
+TEST_CASE("the first line ending applies to every line") {
+    std::string_view mixed = "module c;\r\n  /* a\r\n     b */\n`ifdef X\r\n  logic a;\n"
+                             "`endif\r\nendmodule\n";
+    std::string_view lf = "module c;\n    /* a\n     b */\n    `ifdef X\n        logic a;\n"
+                          "    `endif\nendmodule\n";
+    std::string crlf;
+    for (char c : lf) {
+        if (c == '\n')
+            crlf.push_back('\r');
+        crlf.push_back(c);
+    }
+    std::string lfFirst = "// c\n" + std::string(mixed);
+    for (auto stage : {format::FormatStage::Layout, format::FormatStage::Aligned}) {
+        auto result = format::format("mixed.sv", mixed, {}, stage);
+        CHECK(result.diagnostics.empty());
+        CHECK(result.formatted == crlf);
+        CHECK(format::format("mixed.sv", result.formatted, {}, stage).formatted == crlf);
+        result = format::format("mixed.sv", lfFirst, {}, stage);
+        CHECK(result.diagnostics.empty());
+        CHECK(result.formatted == "// c\n" + std::string(lf));
+    }
+}
+
+TEST_CASE("line ending conversion leaves preserved sources unchanged") {
+    for (std::string_view source :
+         {"// @generated\r\nmodule   c; endmodule\n",
+          "{% if feature %}\r\nmodule m; endmodule\n{% endif %}\n"}) {
+        CHECK(format::format("preserved.sv", source, {}).formatted == source);
     }
 }
