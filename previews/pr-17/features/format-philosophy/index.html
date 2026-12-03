@@ -877,7 +877,7 @@ are indented:</p>
 <span class="k">end</span>
 </code></pre></div>
 <h2 id="ifdef-indentation">Ifdef Indentation<a class="headerlink" href="#ifdef-indentation" title="Permanent link">&para;</a></h2>
-<p>By default, conditional directives in member lists follow the surrounding code and indent their branches one level deeper. With <code>directiveIndent</code> set to <code>"column0"</code>, standalone conditional directives start in column zero and their branches keep their structural indentation. The default produces this layout:</p>
+<p>By default, conditional directives in member lists follow the surrounding code and indent their branches one level deeper. With <code>directiveIndent</code> set to <code>"column0"</code>, the outermost standalone conditional directive starts in column zero. Each nested conditional adds one directive indentation level. Code inside the branches keeps its structural indentation. The default produces this layout:</p>
 <div class="language-systemverilog highlight"><pre><span></span><code><span class="k">module</span><span class="w"> </span><span class="n">top</span><span class="p">;</span>
 <span class="w">    </span><span class="no">`ifdef</span><span class="w"> </span><span class="n">FEATURE_A</span>
 <span class="w">        </span><span class="kt">logic</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
