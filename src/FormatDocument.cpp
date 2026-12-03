@@ -1029,6 +1029,9 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
     std::map<std::pair<slang::syntax::SyntaxKind, AlignmentGroupId>, std::set<size_t>>
         widthBoundaries;
     for (auto& [key, anchors] : groups) {
+        bool matrixColumn = key.column == 0 &&
+                            (key.kind == slang::syntax::SyntaxKind::AssignmentPatternExpression ||
+                             key.kind == slang::syntax::SyntaxKind::ConcatenationExpression);
         bool declarationColumn = key.kind == slang::syntax::SyntaxKind::DataDeclaration ||
                                  key.kind == slang::syntax::SyntaxKind::TypedefDeclaration ||
                                  key.kind == slang::syntax::SyntaxKind::StructUnionMember ||
@@ -1044,8 +1047,9 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
         auto& boundaries = widthBoundaries[{key.kind, key.group}];
         std::vector<const RenderedAlignmentAnchor*> rows;
         for (const auto* anchor : anchors) {
-            if (key.kind == slang::syntax::SyntaxKind::DataDeclaration &&
-                wrappedDataDeclarations.contains(anchor->member)) {
+            if ((key.kind == slang::syntax::SyntaxKind::DataDeclaration &&
+                 wrappedDataDeclarations.contains(anchor->member)) ||
+                (matrixColumn && membersWithBreaks.contains(anchor->member))) {
                 continue;
             }
             auto line = lines[anchor->line];
@@ -1330,7 +1334,7 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
                     key.kind == slang::syntax::SyntaxKind::ParameterDeclarationStatement ||
                     key.kind == slang::syntax::SyntaxKind::ParameterDeclaration;
                 size_t currentWidth = lines[line].size() + rowShifts[line];
-                if (assignmentLike && config.columnLimit.get() &&
+                if ((assignmentLike || matrixColumn) && config.columnLimit.get() &&
                     currentWidth <= config.columnLimit.get() &&
                     currentWidth + padding > config.columnLimit.get()) {
                     continue;

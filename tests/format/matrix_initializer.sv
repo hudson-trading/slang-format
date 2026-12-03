@@ -14,4 +14,11 @@ package tables;
 
     localparam int flat[3] = '{1, 200, 3};
     localparam entry_t one_entry = '{tag: 1, value: 3};
+
+    // Contrast: braces outside an unpacked initializer are packed concatenations.
+    localparam logic [3:0] nibble = {{1'b1, 1'b0}, {1'b0, 1'b1}};
+    function automatic logic is_clear(logic a, logic b, logic c, logic d);
+        if ({{a, b}, {c, d}} == 4'h0) return 1;
+        return 0;
+    endfunction
 endpackage
