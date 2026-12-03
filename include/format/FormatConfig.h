@@ -83,6 +83,13 @@ struct Config {
         "current-directory fallback. Missing paths produce a warning",
         std::vector<std::string>>
         projectPaths = std::vector<std::string>{};
+
+    rfl::Description<
+        "Maximum number of consecutive empty lines to keep (1-1000000); longer runs are "
+        "reduced to this many. Comments and slang-format: off regions are unchanged. "
+        "null keeps every empty line",
+        std::optional<uint32_t>>
+        maxEmptyLines = std::nullopt;
 };
 
 /// Find `.slang/format.json` by walking from startDir toward the filesystem root.

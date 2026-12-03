@@ -80,6 +80,12 @@ Exact directory names to skip during recursive file collection, at any depth. Th
 
 File or directory paths relative to the project root containing .slang/. When that root is targeted, collect files only from these paths; an empty list collects the whole tree. Ignored for explicit file or subdirectory targets, with --config or --config-json, or when configuration is found only via the current-directory fallback. Missing paths produce a warning
 
+### `maxEmptyLines`
+
+**Type:** `integer | null`
+
+Maximum number of consecutive empty lines to keep (1-1000000); longer runs are reduced to this many. Comments and slang-format: off regions are unchanged. null keeps every empty line
+
 ### `alignment.paddingLimit`
 
 **Type:** `integer | null`

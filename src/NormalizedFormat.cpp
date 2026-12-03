@@ -692,6 +692,8 @@ private:
                 if (!index || *index >= tokens.size())
                     continue;
                 for (auto& trivia : tokens[*index].leading) {
+                    if (off && trivia.kind == NormalizedTriviaKind::BlankLine)
+                        trivia.preserveEmptyLines = true;
                     if (off && (trivia.kind == NormalizedTriviaKind::ConditionalBranch ||
                                 trivia.kind == NormalizedTriviaKind::ConditionalDirective ||
                                 trivia.kind == NormalizedTriviaKind::Directive ||

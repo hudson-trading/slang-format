@@ -5,7 +5,7 @@
 Some things are preserved from the original source:
 
 - **Macro definitions and argument contents** — these are emitted verbatim since modifying them could change macro expansion, including stringification. Whitespace within an argument in a macro invocation is preserved.
-- **Blank lines within lists** — blank lines between module members, port declarations, etc. are kept as authored to respect logical groupings.
+- **Blank lines within lists** — blank lines between module members and port declarations preserve logical groupings. Set `maxEmptyLines` to limit consecutive empty lines.
 
 ## Formatter Passes
 

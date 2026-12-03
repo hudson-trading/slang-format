@@ -166,6 +166,12 @@ private:
         inlineBlockCommentOnLine = false;
     }
 
+    int cappedLineBreaks(size_t count) const {
+        if (auto limit = config.maxEmptyLines.get())
+            count = std::min<size_t>(count, *limit + 1);
+        return static_cast<int>(count);
+    }
+
     void reindentConditionalLine() {
         if (!lineStart || conditionalDepth == itemFinalConditionalDepth)
             return;
@@ -237,6 +243,7 @@ private:
         // Inactive branches are absent from the parent CST. Reparse complete branches
         // opportunistically and leave context-dependent fragments verbatim.
         std::string subparsedText;
+        bool useSubparsedLayout = false;
         slang::SourceManager sourceManager;
         slang::parsing::PreprocessorOptions preprocessorOptions;
         preprocessorOptions.maxIncludeDepth = 0;
@@ -288,7 +295,8 @@ private:
                 subparsedText.erase(
                     subparsedText.begin(), std::ranges::find_if_not(subparsedText, slang::isNewline)
                 );
-                subparsedText.insert(0, leadingLineBreaks, '\n');
+                subparsedText.insert(0, cappedLineBreaks(leadingLineBreaks), '\n');
+                useSubparsedLayout = true;
                 text = subparsedText;
             }
         }
@@ -365,7 +373,10 @@ private:
                 blankLineRun++;
                 append(builder.indent(
                     static_cast<int>(relativeIndent),
-                    builder.hardLine(static_cast<int>(blankLineRun + 1))
+                    builder.hardLine(
+                        useSubparsedLayout ? static_cast<int>(blankLineRun + 1)
+                                           : cappedLineBreaks(blankLineRun + 1)
+                    )
                 ));
             }
             else if (firstLine) {
@@ -496,7 +507,10 @@ private:
                 break;
             }
             case NormalizedTriviaKind::BlankLine:
-                hardLine(static_cast<int>(trivia.lineBreakCount));
+                hardLine(
+                    trivia.preserveEmptyLines ? static_cast<int>(trivia.lineBreakCount)
+                                              : cappedLineBreaks(trivia.lineBreakCount)
+                );
                 break;
             case NormalizedTriviaKind::Comment: {
                 auto commentText = std::string_view(trivia.text);
