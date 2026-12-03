@@ -472,15 +472,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#lineending" class="md-nav__link">
-    <span class="md-ellipsis">
-      lineEnding
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#alignmentpaddinglimit" class="md-nav__link">
     <span class="md-ellipsis">
       alignment.paddingLimit
@@ -719,15 +710,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#lineending" class="md-nav__link">
-    <span class="md-ellipsis">
-      lineEnding
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#alignmentpaddinglimit" class="md-nav__link">
     <span class="md-ellipsis">
       alignment.paddingLimit
@@ -828,10 +810,6 @@ selects <code>project/src</code> when <code>project</code> is targeted.</p>
 <h3 id="maxemptylines"><code>maxEmptyLines</code><a class="headerlink" href="#maxemptylines" title="Permanent link">&para;</a></h3>
 <p><strong>Type:</strong> <code>integer | null</code></p>
 <p>Maximum number of consecutive empty lines to keep (1-1000000); longer runs are reduced to this many. Comments and slang-format: off regions are unchanged. null keeps every empty line</p>
-<h3 id="lineending"><code>lineEnding</code><a class="headerlink" href="#lineending" title="Permanent link">&para;</a></h3>
-<p><strong>Type:</strong> <code>string</code></p>
-<p><strong>Default:</strong> <code>"preserve"</code></p>
-<p>Line ending for formatted output. preserve uses the first LF or CRLF in the input for the whole file, or LF if there is no line ending. native uses CRLF on Windows and LF elsewhere. lf and crlf force the specified ending.</p>
 <h3 id="alignmentpaddinglimit"><code>alignment.paddingLimit</code><a class="headerlink" href="#alignmentpaddinglimit" title="Permanent link">&para;</a></h3>
 <p><strong>Type:</strong> <code>integer | null</code></p>
 <p>Alignment padding threshold in spaces. Split a group when adding a row would require this many or more spaces of padding; do not apply padding at or above the threshold. null disables the limit</p>
