@@ -823,7 +823,8 @@
 <p>Some things are preserved from the original source:</p>
 <ul>
 <li><strong>Macro definitions and argument contents</strong> — these are emitted verbatim since modifying them could change macro expansion, including stringification. Whitespace within an argument in a macro invocation is preserved.</li>
-<li><strong>Blank lines within lists</strong> — blank lines between module members, port declarations, etc. are kept as authored to respect logical groupings.</li>
+<li><strong>Blank lines within lists</strong> — blank lines between module members and port declarations preserve logical groupings. Set <code>maxEmptyLines</code> to limit consecutive empty lines.</li>
+<li><strong>Line endings</strong> — the first LF or CRLF in the input is used for the whole formatted file, with LF when the input has no line ending.</li>
 </ul>
 <h2 id="formatter-passes">Formatter Passes<a class="headerlink" href="#formatter-passes" title="Permanent link">&para;</a></h2>
 <p>Formatting is split into three conceptual passes:</p>
@@ -877,7 +878,7 @@ are indented:</p>
 <span class="k">end</span>
 </code></pre></div>
 <h2 id="ifdef-indentation">Ifdef Indentation<a class="headerlink" href="#ifdef-indentation" title="Permanent link">&para;</a></h2>
-<p>In member lists, preprocessor conditional directives (<code>ifdef</code>/<code>ifndef</code>/<code>else</code>/<code>elsif</code>/<code>endif</code>) are indented as structural blocks, not placed flush left at column 0. The content between an <code>ifdef</code> and its matching <code>else</code>/<code>endif</code> is indented one level deeper:</p>
+<p>By default, conditional directives in member lists follow the surrounding code and indent their branches one level deeper. With <code>directiveIndent</code> set to <code>"column0"</code>, every conditional directive that starts a line goes to column zero, however deeply nested, and code inside the branches keeps its structural indentation. The default produces this layout:</p>
 <div class="language-systemverilog highlight"><pre><span></span><code><span class="k">module</span><span class="w"> </span><span class="n">top</span><span class="p">;</span>
 <span class="w">    </span><span class="no">`ifdef</span><span class="w"> </span><span class="n">FEATURE_A</span>
 <span class="w">        </span><span class="kt">logic</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>

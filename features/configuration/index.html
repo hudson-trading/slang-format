@@ -463,6 +463,24 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maxemptylines" class="md-nav__link">
+    <span class="md-ellipsis">
+      maxEmptyLines
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#directiveindent" class="md-nav__link">
+    <span class="md-ellipsis">
+      directiveIndent
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#alignmentpaddinglimit" class="md-nav__link">
     <span class="md-ellipsis">
       alignment.paddingLimit
@@ -692,6 +710,24 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#maxemptylines" class="md-nav__link">
+    <span class="md-ellipsis">
+      maxEmptyLines
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#directiveindent" class="md-nav__link">
+    <span class="md-ellipsis">
+      directiveIndent
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#alignmentpaddinglimit" class="md-nav__link">
     <span class="md-ellipsis">
       alignment.paddingLimit
@@ -789,6 +825,13 @@ selects <code>project/src</code> when <code>project</code> is targeted.</p>
 <p><strong>Type:</strong> <code>list[string]</code></p>
 <p><strong>Default:</strong> <code>[]</code></p>
 <p>File or directory paths relative to the project root containing .slang/. When that root is targeted, collect files only from these paths; an empty list collects the whole tree. Ignored for explicit file or subdirectory targets, with --config or --config-json, or when configuration is found only via the current-directory fallback. Missing paths produce a warning</p>
+<h3 id="maxemptylines"><code>maxEmptyLines</code><a class="headerlink" href="#maxemptylines" title="Permanent link">&para;</a></h3>
+<p><strong>Type:</strong> <code>integer | null</code></p>
+<p>Maximum number of consecutive empty lines to keep (1-1000000); longer runs are reduced to this many. Comments and slang-format: off regions are unchanged. null keeps every empty line</p>
+<h3 id="directiveindent"><code>directiveIndent</code><a class="headerlink" href="#directiveindent" title="Permanent link">&para;</a></h3>
+<p><strong>Type:</strong> <code>string</code></p>
+<p><strong>Default:</strong> <code>"code"</code></p>
+<p>Placement of conditional directives (ifdef, ifndef, elsif, else, endif) that start a line. "code" indents them with the surrounding code and indents the code between them one more level. "column0" puts every such directive at column 0, however deeply nested, and code keeps its structural indent. Other directives, and conditional directives that follow code on the same line, are unaffected</p>
 <h3 id="alignmentpaddinglimit"><code>alignment.paddingLimit</code><a class="headerlink" href="#alignmentpaddinglimit" title="Permanent link">&para;</a></h3>
 <p><strong>Type:</strong> <code>integer | null</code></p>
 <p>Alignment padding threshold in spaces. Split a group when adding a row would require this many or more spaces of padding; do not apply padding at or above the threshold. null disables the limit</p>
