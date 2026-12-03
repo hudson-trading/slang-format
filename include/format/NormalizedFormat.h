@@ -87,6 +87,8 @@ struct NormalizedToken {
     bool startsListItem = false;
     bool preservesBlankBefore = false;
     bool followsPreservedList = false;
+    /// This end keyword closes the then block of an if with an else branch.
+    bool endBeforeElse = false;
     bool lineBreakBefore = false;
     std::vector<NormalizedTrivia> leading;
     std::vector<NormalizedTrivia> trailing;

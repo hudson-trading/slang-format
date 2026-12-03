@@ -832,6 +832,11 @@ private:
         }
     }
 
+    void emitLeadingTrivia(const std::vector<NormalizedTrivia>& leading, bool memberOwned = false) {
+        for (const auto& trivia : leading)
+            emitTrivia(trivia, false, memberOwned);
+    }
+
     int breakPriority(SyntaxKind parentKind) const {
         if (parentKind == SyntaxKind::ConditionalExpression)
             return ternaryBreakPriority;
@@ -867,55 +872,37 @@ private:
         bool savedDedentConditionalContent = dedentConditionalContent;
         if (awaitingClosingTrivia && token.kind == TokenKind::CloseParenthesis)
             dedentConditionalContent = true;
-        bool closingTokenHasConditional =
-            token.kind == TokenKind::EndKeyword &&
+        bool hasClosingConditional =
+            (awaitingClosingTrivia || token.kind == TokenKind::EndKeyword) &&
             std::ranges::any_of(normalizedToken.leading, [](const NormalizedTrivia& trivia) {
                 return trivia.kind == NormalizedTriviaKind::ConditionalDirective;
             });
-        if (awaitingClosingTrivia && !normalizedToken.leading.empty()) {
+        bool endHasStandaloneComment =
+            token.kind == TokenKind::EndKeyword &&
+            std::ranges::any_of(normalizedToken.leading, [](const NormalizedTrivia& trivia) {
+                return trivia.kind == NormalizedTriviaKind::Comment &&
+                       trivia.placement == TriviaPlacement::Standalone;
+            });
+        if ((awaitingClosingTrivia && !normalizedToken.leading.empty()) ||
+            endHasStandaloneComment || hasClosingConditional) {
             size_t begin = mark();
-            for (const auto& trivia : normalizedToken.leading)
-                emitTrivia(trivia, false);
+            emitLeadingTrivia(normalizedToken.leading);
             auto triviaDoc = capture(begin);
-            bool hasConditional =
-                std::ranges::any_of(normalizedToken.leading, [](const NormalizedTrivia& trivia) {
-                    return trivia.kind == NormalizedTriviaKind::ConditionalDirective;
-                });
-            if (hasConditional && token.kind == TokenKind::CloseParenthesis)
-                append(triviaDoc);
-            else if (token.kind == TokenKind::EndKeyword && hasConditional)
-                append(builder.indent(
-                    static_cast<int>(config.indentWidth.get()),
-                    builder.concat({builder.hardLine(), triviaDoc})
-                ));
-            else if (token.kind == TokenKind::EndKeyword) {
-                bool followsBlank = std::ranges::any_of(
-                    normalizedToken.leading, [](const NormalizedTrivia& trivia) {
+            bool keepOuterIndent = hasClosingConditional &&
+                                   token.kind == TokenKind::CloseParenthesis;
+            if (token.kind == TokenKind::EndKeyword && !hasClosingConditional &&
+                (!endHasStandaloneComment || normalizedToken.endBeforeElse)) {
+                keepOuterIndent =
+                    std::ranges::any_of(normalizedToken.leading, [](const auto& trivia) {
                         return trivia.kind == NormalizedTriviaKind::BlankLine;
-                    }
-                );
-                if (followsBlank)
-                    append(triviaDoc);
-                else
-                    append(builder.indent(
-                        static_cast<int>(config.indentWidth.get()),
-                        builder.concat({builder.hardLine(), triviaDoc})
-                    ));
+                    });
             }
-            else
-                append(builder.indent(
-                    static_cast<int>(config.indentWidth.get()),
-                    builder.concat({builder.hardLine(), triviaDoc})
-                ));
-            append(builder.hardLine());
-            lineStart = true;
-        }
-        else if (closingTokenHasConditional) {
-            size_t begin = mark();
-            for (const auto& trivia : normalizedToken.leading)
-                emitTrivia(trivia, false);
-            auto triviaDoc = capture(begin);
-            append(builder.indent(static_cast<int>(config.indentWidth.get()), triviaDoc));
+            if (!keepOuterIndent) {
+                if (awaitingClosingTrivia || endHasStandaloneComment)
+                    triviaDoc = builder.concat({builder.hardLine(), triviaDoc});
+                triviaDoc = builder.indent(static_cast<int>(config.indentWidth.get()), triviaDoc);
+            }
+            append(triviaDoc);
             append(builder.hardLine());
             lineStart = true;
         }
@@ -3473,16 +3460,14 @@ private:
     void lowerNode(const NormalizedNode& node, SyntaxKind parentExpressionKind, bool isRoot) {
         // Branch-local lambdas keep their scratch space out of every recursive frame
         // in unoptimized builds, including branches not taken by a deep expression.
-        for (const auto& trivia : node.leading)
-            emitTrivia(trivia, false, true);
+        emitLeadingTrivia(node.leading, true);
         if (node.verbatim) {
             [&] {
                 size_t begin = mark();
                 if (auto token = node.verbatimFirstToken
                                      ? node.verbatimFirstToken
                                      : firstTokenIndex(node, 0, node.children.size())) {
-                    for (const auto& trivia : normalized.tokens().at(*token).leading)
-                        emitTrivia(trivia, false);
+                    emitLeadingTrivia(normalized.tokens().at(*token).leading);
                 }
                 append(builder.preservedText(node.verbatimText));
                 lineStart = node.verbatimText.ends_with('\n');
