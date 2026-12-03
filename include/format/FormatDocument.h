@@ -66,6 +66,8 @@ struct DocNode {
 struct FormatDocument {
     std::vector<DocNode> nodes;
     DocId root = 0;
+    /// Alignment group of the nested struct at each enclosing field's value anchor.
+    std::unordered_map<AlignmentId, AlignmentGroupId> nestedFieldGroups;
 };
 
 class DocumentBuilder {
@@ -97,7 +99,8 @@ public:
     DocId relativeAnchor(int offset, DocId child, size_t fitWidth = 0);
     DocId consistentGroup(DocId child);
     GroupId createConsistentGroup();
-    AlignmentGroupId createAlignmentGroup();
+    /// Create a group, optionally aligned to the value of its enclosing struct field.
+    AlignmentGroupId createAlignmentGroup(DocId enclosingFieldValue = 0);
     DocId alignmentAnchor(
         uint32_t column,
         slang::syntax::SyntaxKind rowKind,

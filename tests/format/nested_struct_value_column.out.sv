@@ -2,15 +2,15 @@
 module m;
     initial begin
         drawing = '{
-            bounds:         '{
-                low:  point_t'{
-                       x: 1,
-                       y: 2
-                       },
-                high: 9
+            bounds: '{
+                low: point_t'{
+                    x:      1,
+                    y:      2
+                },
+                high:       9
             },
             visible_layers: 3,
-            pen:            '{width: 2}
+            pen: '{width: 2}
         };
     end
 endmodule

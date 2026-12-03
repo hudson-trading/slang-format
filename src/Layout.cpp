@@ -130,7 +130,7 @@ public:
 
 private:
     SyntaxKind alignmentRowKind() const {
-        if (parameterPortDepth)
+        if (parameterPortDepth && currentMemberKind != SyntaxKind::AssignmentPatternItem)
             return SyntaxKind::ParameterDeclaration;
         switch (currentMemberKind) {
             case SyntaxKind::NetDeclaration:
@@ -1108,7 +1108,13 @@ private:
                  (!suppressCaseAlignment &&
                   (normalizedToken.parentKind == SyntaxKind::StandardCaseItem ||
                    normalizedToken.parentKind == SyntaxKind::DefaultCaseItem)))) {
-                append(builder.alignmentAnchor(1, alignmentRowKind(), currentAlignmentGroup));
+                auto anchor = builder.alignmentAnchor(1, alignmentRowKind(), currentAlignmentGroup);
+                append(anchor);
+                if (normalizedToken.parentKind == SyntaxKind::AssignmentPatternItem &&
+                    currentMemberKind == SyntaxKind::AssignmentPatternItem) {
+                    lastFieldColon = token;
+                    lastFieldValue = anchor;
+                }
             }
         }
         lineStart = false;
@@ -3358,11 +3364,24 @@ private:
         bool parameterPortList = list.parentKind == SyntaxKind::ParameterPortList;
         if (parameterPortList)
             parameterPortDepth++;
-        bool nestedParameterList = parameterPortDepth && !parameterPortList;
+        bool nestedParameterList = parameterPortDepth && !parameterPortList &&
+                                   list.parentKind != SyntaxKind::StructuredAssignmentPattern;
         if (!nestedParameterList && (list.style != ListStyle::Inline ||
                                      (list.parentKind == SyntaxKind::HierarchicalInstance &&
                                       forceConnectionListVertical))) {
-            currentAlignmentGroup = builder.createAlignmentGroup();
+            DocId enclosingValue = 0;
+            if (lastFieldValue && list.parentKind == SyntaxKind::StructuredAssignmentPattern &&
+                !list.children.empty()) {
+                auto first = childNode(list.children.front());
+                auto pattern = first && first->syntax ? first->syntax->parent : nullptr;
+                auto expr = pattern ? pattern->parent : nullptr;
+                auto field = expr && expr->parent
+                                 ? expr->parent->as_if<AssignmentPatternItemSyntax>()
+                                 : nullptr;
+                if (field && &*field->expr == expr && field->colon == lastFieldColon)
+                    enclosingValue = lastFieldValue;
+            }
+            currentAlignmentGroup = builder.createAlignmentGroup(enclosingValue);
         }
         bool rootList = list.parentKind == SyntaxKind::CompilationUnit;
         if (list.parentKind == SyntaxKind::HierarchicalInstance && forceConnectionListVertical) {
@@ -3895,6 +3914,8 @@ private:
     bool inDynamicList = false;
     GroupId currentDynamicGroup = 0;
     AlignmentGroupId currentAlignmentGroup = 0;
+    Token lastFieldColon;
+    DocId lastFieldValue = 0;
     std::unordered_map<const NormalizedList*, std::vector<AlignmentGroupId>> matrixRows;
     bool dynamicListForceVertical = false;
     bool dynamicListLikelyVertical = false;

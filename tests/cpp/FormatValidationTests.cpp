@@ -880,6 +880,36 @@ TEST_CASE("alignment padding cap starts a new group for later short rows") {
     CHECK(result.formatted.find("aa        = 2;\n        b         = 3;") != std::string::npos);
 }
 
+TEST_CASE("nested struct values use their local column when outer alignment exceeds a limit") {
+    constexpr std::string_view source = R"(module m;
+initial sample = '{minimum_visible_width: '{x: 1, yy: tentative_measurement}, note: 4};
+endmodule
+)";
+    format::Config config;
+    SECTION("column limit") {
+        config.columnLimit = 47;
+    }
+    SECTION("padding limit") {
+        config.alignment.value().paddingLimit = 6;
+    }
+    auto result = format::format("sample.sv", source, config);
+    REQUIRE(result.diagnostics.empty());
+    CHECK(
+        result.formatted.find("x:  1,\n            yy: tentative_measurement") != std::string::npos
+    );
+}
+
+TEST_CASE("nested struct openers in parameter defaults keep a single space after the colon") {
+    constexpr std::string_view source = R"(module m #(
+parameter rec_t glyph = '{line_style: 5, shape: '{u: 3, v: 4}, ink: 2}
+) (); endmodule
+)";
+    auto result = format::format("glyph.sv", source, {});
+    REQUIRE(result.diagnostics.empty());
+    CHECK(result.formatted.find("        shape: '{\n            u:      3,") != std::string::npos);
+    CHECK(result.formatted.find("        ink:        2") != std::string::npos);
+}
+
 TEST_CASE("matrix columns respect row width and alignment padding limits") {
     constexpr std::string_view source = R"(module m;
 int values[3][2] = '{'{1234567890, 2}, '{1, other_long_value}, '{33, 4}};
