@@ -33,8 +33,10 @@ std::string Formatter::format(
     std::vector<FormatDiagnostic>* diagnostics
 ) {
     validateConfig(config_);
-    auto normalized =
-        NormalizedFormatDocument::build(root, sourceManager_, config_.maxSyntaxDepth.get());
+    auto normalized = NormalizedFormatDocument::build(
+        root, sourceManager_, config_.maxSyntaxDepth.get(),
+        config_.spacesBeforeTrailingComment.get()
+    );
     if (diagnostics) {
         for (size_t i = 0; i < normalized.unmatchedFormatOnCount(); i++) {
             diagnostics->push_back(

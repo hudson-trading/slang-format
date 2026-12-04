@@ -156,7 +156,8 @@ public:
     static NormalizedFormatDocument build(
         const slang::syntax::SyntaxNode& root,
         const slang::SourceManager* sourceManager,
-        size_t maxSyntaxDepth = defaultMaxSyntaxDepth
+        size_t maxSyntaxDepth = defaultMaxSyntaxDepth,
+        uint32_t spacesBeforeTrailingComment = 2
     );
 
     NormalizedFormatDocument(NormalizedFormatDocument&&) noexcept = default;

@@ -473,9 +473,14 @@ std::unordered_set<size_t> protectedLineStarts(
 
 class NormalizedDocumentBuilder {
 public:
-    NormalizedDocumentBuilder(const SyntaxNode& root, const SourceManager* sourceManager)
+    NormalizedDocumentBuilder(
+        const SyntaxNode& root,
+        const SourceManager* sourceManager,
+        uint32_t spacesBeforeTrailingComment
+    )
         : root(root),
-          sourceManager(sourceManager) {}
+          sourceManager(sourceManager),
+          spacesBeforeTrailingComment(spacesBeforeTrailingComment) {}
 
     NormalizedFormatDocument build() {
         NormalizedFormatDocument result;
@@ -1069,7 +1074,7 @@ private:
             }
             if (trailsPreviousDirective) {
                 auto& directive = previousDirectiveOwner->at(previousDirectiveIndex);
-                directive.text.append("  ");
+                directive.text.append(spacesBeforeTrailingComment, ' ');
                 directive.text.append(trivia.getRawText());
             }
             else if (lineBreaks == 0 && previousMacro) {
@@ -1141,7 +1146,7 @@ private:
                     }
                     if (lineBreaks == 0 && lastDirectiveOwner) {
                         auto& directive = lastDirectiveOwner->at(lastDirectiveIndex);
-                        directive.text.append("  ");
+                        directive.text.append(spacesBeforeTrailingComment, ' ');
                         directive.text.append(trivia.getRawText());
                         continue;
                     }
@@ -1310,7 +1315,7 @@ private:
                                 auto& directive = lastDirectiveOwner->at(lastDirectiveIndex);
                                 auto inlineText = firstLine;
                                 if (inlineText.starts_with("//") || inlineText.starts_with("/*")) {
-                                    directive.text.append("  ");
+                                    directive.text.append(spacesBeforeTrailingComment, ' ');
                                 }
                                 else if (!inlineText.starts_with(",") &&
                                          !inlineText.starts_with(";") &&
@@ -1634,6 +1639,7 @@ private:
 
     const SyntaxNode& root;
     const SourceManager* sourceManager;
+    uint32_t spacesBeforeTrailingComment;
     std::vector<NormalizedToken> tokens;
     std::vector<std::unique_ptr<NormalizedConditional>> conditionals;
 };
@@ -1657,10 +1663,11 @@ void checkSyntaxDepth(const SyntaxNode& root, size_t limit) {
 NormalizedFormatDocument NormalizedFormatDocument::build(
     const SyntaxNode& root,
     const SourceManager* sourceManager,
-    size_t maxSyntaxDepth
+    size_t maxSyntaxDepth,
+    uint32_t spacesBeforeTrailingComment
 ) {
     checkSyntaxDepth(root, maxSyntaxDepth);
-    return NormalizedDocumentBuilder(root, sourceManager).build();
+    return NormalizedDocumentBuilder(root, sourceManager, spacesBeforeTrailingComment).build();
 }
 
 } // namespace format

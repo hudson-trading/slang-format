@@ -1,23 +1,23 @@
-`define ENABLED  // enabled definition
-`define DECL(name) logic name;  // declaration definition
-`define VALUE 1  /* value definition */
+`define ENABLED      // enabled definition
+`define DECL(name) logic name;      // declaration definition
+`define VALUE 1      /* value definition */
 module trailing_comment_spacing;
     logic ordinary; // ordinary comment
-    `ifdef ENABLED  // active condition
+    `ifdef ENABLED      // active condition
         logic active;
-    `else  // inactive alternative
+    `else      // inactive alternative
         logic inactive;
-    `endif  // first end
-    `ifndef ENABLED  // inactive condition
+    `endif      // first end
+    `ifndef ENABLED      // inactive condition
         logic hidden;      // inactive declaration
-    `elsif OTHER  // inactive elsif
+    `elsif OTHER      // inactive elsif
         logic other;
-    `else  // active alternative
+    `else      // active alternative
         logic visible;
-    `endif  // second end
-    `ifdef OTHER  // adjacent condition
+    `endif      // second end
+    `ifdef OTHER      // adjacent condition
         logic optional_value;
-    `endif  /* final end */
+    `endif      /* final end */
     logic final_value;
 endmodule
-`undef ENABLED  // undef comment
+`undef ENABLED      // undef comment
