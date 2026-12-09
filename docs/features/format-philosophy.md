@@ -201,6 +201,21 @@ input  logic        valid,
 output logic [15:0] data_out
 ```
 
+### Array initializers
+
+Nested positional initializers use one row per inner array. Arrays of structs use one row per record when its fields fit on a line. Consecutive rows with the same shape align corresponding entries. A change in field order starts a new alignment group.
+
+```systemverilog
+localparam int grid[2][3] = '{
+    '{1,   20, 3},
+    '{400, 5,  6}
+};
+localparam entry_t entries[2] = '{
+    '{tag: 1,   value: 10},
+    '{tag: 200, value: 3}
+};
+```
+
 ### Alignment Model
 
 Each alignable row produces a tree of `AlignCell`s derived from its syntax. Consecutive compatible rows form a group, and the framework computes maximum widths per column and emits each row with padding between columns. When subtree shapes diverge within a group, the framework collapses the divergent subtree so top-level columns (names) still align even when deeper details differ.

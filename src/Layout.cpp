@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <limits>
 #include <optional>
+#include <span>
 #include <unordered_map>
 
 #include "slang/diagnostics/ParserDiags.h"
@@ -3134,7 +3135,106 @@ private:
         spacingProvided = false;
     }
 
-    void lowerDynamicList(const NormalizedList& list) {
+    bool lowerMatrixList(const NormalizedList& list) {
+        if (forceInlineLists || list.children.size() < 3 ||
+            (list.parentKind != SyntaxKind::SimpleAssignmentPattern &&
+             list.parentKind != SyntaxKind::ConcatenationExpression))
+            return false;
+
+        std::vector<const NormalizedList*> rows;
+        for (const auto& child : list.children) {
+            if (auto index = std::get_if<size_t>(&child.value)) {
+                if (normalized.tokens()[*index].token.kind != TokenKind::Comma)
+                    return false;
+                continue;
+            }
+            auto row = childNode(child);
+            if (row && row->kind == SyntaxKind::AssignmentPatternExpression &&
+                !row->children.empty())
+                row = childNode(row->children.back());
+            if (!row || (row->kind != SyntaxKind::SimpleAssignmentPattern &&
+                         row->kind != SyntaxKind::StructuredAssignmentPattern &&
+                         row->kind != SyntaxKind::ConcatenationExpression))
+                return false;
+            // Both pattern forms and concatenations are an opener, a separated list, and a closer.
+            if (row->children.size() != 3)
+                return false;
+            auto cells = std::get_if<std::unique_ptr<NormalizedList>>(&row->children[1].value);
+            if (!cells || (*cells)->children.empty())
+                return false;
+            rows.push_back(cells->get());
+        }
+        if (rows.size() < 2)
+            return false;
+        if (list.parentKind == SyntaxKind::ConcatenationExpression) {
+            // Braces without a tick only denote an array when they initialize an unpacked
+            // declarator. Anywhere else they are a packed concatenation.
+            auto first = childNode(list.children.front());
+            const SyntaxNode* outer = first && first->syntax ? first->syntax->parent : nullptr;
+            while (outer && outer->parent &&
+                   outer->parent->kind == SyntaxKind::ConcatenationExpression)
+                outer = outer->parent;
+            auto initializer = outer ? outer->parent : nullptr;
+            auto declarator = initializer && initializer->kind == SyntaxKind::EqualsValueClause &&
+                                      initializer->parent
+                                  ? initializer->parent->as_if<DeclaratorSyntax>()
+                                  : nullptr;
+            if (!declarator || declarator->dimensions.empty())
+                return false;
+        }
+
+        auto sameColumns = [](const NormalizedList& left, const NormalizedList& right) {
+            if (left.parentKind != right.parentKind ||
+                left.children.size() != right.children.size())
+                return false;
+            if (left.parentKind == SyntaxKind::StructuredAssignmentPattern) {
+                for (size_t i = 0; i < left.children.size(); i += 2) {
+                    auto lhs = childNode(left.children[i]);
+                    auto rhs = childNode(right.children[i]);
+                    if (!lhs || !rhs || lhs->kind != SyntaxKind::AssignmentPatternItem ||
+                        rhs->kind != lhs->kind ||
+                        !lhs->syntax->as<AssignmentPatternItemSyntax>().key->isEquivalentTo(
+                            *rhs->syntax->as<AssignmentPatternItemSyntax>().key
+                        ))
+                        return false;
+                }
+            }
+            return true;
+        };
+        const NormalizedList* previous = nullptr;
+        std::vector<AlignmentGroupId> columns;
+        for (auto row : rows) {
+            if (!previous || !sameColumns(*previous, *row)) {
+                columns.resize(row->children.size() / 2);
+                for (auto& column : columns)
+                    column = builder.createAlignmentGroup();
+            }
+            matrixRows.emplace(row, columns);
+            previous = row;
+        }
+        size_t begin = mark();
+        lowerVerticalList(list, false);
+        if (assignmentRhsRoot && assignmentRhsLine) {
+            // Once the opener moves below '=', the rows and closer follow its continuation indent.
+            auto firstRow = childNode(list.children.front());
+            auto pattern = firstRow ? firstRow->syntax->parent : nullptr;
+            if (pattern && (pattern == assignmentRhsRoot->syntax ||
+                            (pattern->kind == SyntaxKind::SimpleAssignmentPattern &&
+                             pattern->parent == assignmentRhsRoot->syntax))) {
+                append(builder.indentIfBreak(
+                    assignmentRhsLine, static_cast<int>(config.indentWidth.get()), capture(begin)
+                ));
+            }
+        }
+        for (auto row : rows)
+            matrixRows.erase(row);
+        return true;
+    }
+
+    void lowerDynamicList(
+        const NormalizedList& list,
+        std::span<const AlignmentGroupId> columns = {}
+    ) {
         if (forceInlineLists) {
             for (const auto& child : list.children)
                 lowerChild(child);
@@ -3200,6 +3300,10 @@ private:
         dynamicListLikelyVertical = forceVertical || hasEscapedIdentifier ||
                                     (config.columnLimit.get() &&
                                      listWidth > config.columnLimit.get() * 3 / 5);
+        size_t column = 0;
+        bool savedSuppressAlignment = suppressAlignment;
+        if (!columns.empty())
+            suppressAlignment = true;
         bool emittedListContent = false;
         bool previousSeparatorCarriedMacro = false;
         for (const auto& child : list.children) {
@@ -3231,11 +3335,16 @@ private:
                             append(builder.hardLine(1, true));
                         else
                             append(builder.softLine(listPriority, " ", group));
+                        if (!forceVertical && column < columns.size())
+                            append(
+                                builder.alignmentAnchor(0, currentMemberKind, columns[column++])
+                            );
                         spacingProvided = true;
                     }
                 }
             }
         }
+        suppressAlignment = savedSuppressAlignment;
         inDynamicList = savedDynamicList;
         currentDynamicGroup = savedDynamicGroup;
         dynamicListForceVertical = savedDynamicListForceVertical;
@@ -3295,6 +3404,21 @@ private:
             currentAlignmentGroup = savedAlignmentGroup;
             if (parameterPortList)
                 parameterPortDepth--;
+            return;
+        }
+        if (lowerMatrixList(list)) {
+            currentAlignmentGroup = savedAlignmentGroup;
+            return;
+        }
+        if (auto row = matrixRows.find(&list);
+            row != matrixRows.end() && !tokenHasComment(list.endTokenIndex) &&
+            std::ranges::none_of(list.children, [&](const auto& child) {
+                auto node = childNode(child);
+                return (node && node->verbatimFirstToken) || childHasForcingComment(child) ||
+                       childContainsMacro(child) || childHasStandaloneConditional(child);
+            })) {
+            lowerDynamicList(list, row->second);
+            currentAlignmentGroup = savedAlignmentGroup;
             return;
         }
         switch (list.style) {
@@ -3786,6 +3910,7 @@ private:
     bool inDynamicList = false;
     GroupId currentDynamicGroup = 0;
     AlignmentGroupId currentAlignmentGroup = 0;
+    std::unordered_map<const NormalizedList*, std::vector<AlignmentGroupId>> matrixRows;
     bool dynamicListForceVertical = false;
     bool dynamicListLikelyVertical = false;
     size_t conditionalDepth = 0;

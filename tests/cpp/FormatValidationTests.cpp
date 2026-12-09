@@ -880,6 +880,57 @@ TEST_CASE("alignment padding cap starts a new group for later short rows") {
     CHECK(result.formatted.find("aa        = 2;\n        b         = 3;") != std::string::npos);
 }
 
+TEST_CASE("matrix columns respect row width and alignment padding limits") {
+    constexpr std::string_view source = R"(module m;
+int values[3][2] = '{'{1234567890, 2}, '{1, other_long_value}, '{33, 4}};
+endmodule
+)";
+    format::Config config;
+    config.columnLimit = 34;
+    auto result = format::format("matrix.sv", source, config);
+    REQUIRE(result.diagnostics.empty());
+    CHECK(result.formatted.find("'{1, other_long_value},") != std::string::npos);
+    CHECK(result.formatted.find("'{33,         4}") != std::string::npos);
+    config.alignment.value().paddingLimit = 3;
+    result = format::format("matrix.sv", source, config);
+    REQUIRE(result.diagnostics.empty());
+    CHECK(result.formatted.find("'{1,  other_long_value},") != std::string::npos);
+    CHECK(result.formatted.find("'{33, 4}") != std::string::npos);
+}
+
+TEST_CASE("matrix cells align before row comments and regroup when struct keys change order") {
+    constexpr std::string_view source = R"(module m;
+rec_t rows[4] = '{'{a: 1, b: 22}, // first
+'{a: 333, b: 4}, // second
+'{b: 5, a: 6}, '{b: 77, a: 8}};
+endmodule
+)";
+    auto result = format::format("records.sv", source, {});
+    REQUIRE(result.diagnostics.empty());
+    CHECK(result.formatted.find("'{a: 1,   b: 22},  // first") != std::string::npos);
+    CHECK(result.formatted.find("'{a: 333, b: 4},   // second") != std::string::npos);
+    CHECK(result.formatted.find("'{b: 5,  a: 6},") != std::string::npos);
+    CHECK(result.formatted.find("'{b: 77, a: 8}") != std::string::npos);
+}
+
+TEST_CASE("a wrapped matrix opener indents its rows and closing brace") {
+    constexpr std::string_view source =
+        "module m; int long_matrix_name[2][2] = '{'{1, 22}, '{333, 4}}; endmodule\n";
+    format::Config config;
+    config.columnLimit = 32;
+    auto result = format::format("matrix.sv", source, config);
+    REQUIRE(result.diagnostics.empty());
+    CHECK(result.formatted == R"(module m;
+    int long_matrix_name[2][2] =
+        '{
+            '{1,   22},
+            '{333, 4}
+        };
+endmodule
+)");
+    CHECK(format::format("matrix.sv", result.formatted, config).formatted == result.formatted);
+}
+
 TEST_CASE("declaration alignment respects the column limit across packed columns") {
     const std::string source =
         "module demo;\n"
