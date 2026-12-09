@@ -921,7 +921,11 @@ struct ComputedAlignment {
     std::unordered_set<AlignmentId> continuations;
 };
 
-ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config& config) {
+ComputedAlignment computeAlignment(
+    const FormatDocument& document,
+    const RenderedDocument& layout,
+    const Config& config
+) {
     struct GroupKey {
         slang::syntax::SyntaxKind kind;
         uint32_t column;
@@ -1026,6 +1030,11 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
 
     ComputedAlignment result;
     std::map<size_t, size_t> rowShifts;
+    struct FieldColumn {
+        size_t openingLine;
+        size_t valueColumn;
+    };
+    std::unordered_map<AlignmentGroupId, FieldColumn> enclosingColumns;
     std::map<std::pair<slang::syntax::SyntaxKind, AlignmentGroupId>, std::set<size_t>>
         widthBoundaries;
     for (auto& [key, anchors] : groups) {
@@ -1191,7 +1200,8 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
                 }
                 for (size_t i = begin; i < end; i++) {
                     auto line = rows[i]->line;
-                    if (isTerminalAssignmentAnchor(*rows[i]) ||
+                    if (document.nestedFieldGroups.contains(rows[i]->id) ||
+                        isTerminalAssignmentAnchor(*rows[i]) ||
                         ((enumValueColumn || parameterValueColumn) &&
                          lineSuffix(*rows[i]).find('=') == std::string_view::npos)) {
                         continue;
@@ -1275,7 +1285,28 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
                     }
                 }
             }
-            if (groupEnd - groupBegin == 1) {
+            size_t preferredColumn = 0;
+            if (key.kind == slang::syntax::SyntaxKind::AssignmentPatternItem && key.column == 1) {
+                auto parent = enclosingColumns.find(key.group);
+                if (parent != enclosingColumns.end() &&
+                    parent->second.openingLine < rows[groupBegin]->line)
+                    preferredColumn = parent->second.valueColumn;
+            }
+            size_t maxColumn = 0;
+            for (size_t i = groupBegin; i < groupEnd; i++) {
+                auto line = rows[i]->line;
+                size_t column = rows[i]->column + rowShifts[line];
+                maxColumn = std::max(maxColumn, column);
+                if (preferredColumn > column && !document.nestedFieldGroups.contains(rows[i]->id)) {
+                    size_t extra = preferredColumn - column;
+                    if ((paddingLimit && extra >= static_cast<size_t>(*paddingLimit)) ||
+                        (config.columnLimit.get() &&
+                         lines[line].size() + rowShifts[line] + extra > config.columnLimit.get()))
+                        preferredColumn = 0;
+                }
+            }
+            if (groupEnd - groupBegin == 1 && preferredColumn <= maxColumn &&
+                !document.nestedFieldGroups.contains(rows[groupBegin]->id)) {
                 const auto* row = rows[groupBegin];
                 auto line = lines[row->line];
                 while (!line.empty() && slang::isTabOrSpace(line.front()))
@@ -1304,12 +1335,15 @@ ComputedAlignment computeAlignment(const RenderedDocument& layout, const Config&
                     continue;
                 }
             }
-            size_t maxColumn = 0;
-            for (size_t i = groupBegin; i < groupEnd; i++) {
-                maxColumn = std::max(maxColumn, rows[i]->column + rowShifts[rows[i]->line]);
-            }
+            maxColumn = std::max(maxColumn, preferredColumn);
             for (size_t i = groupBegin; i < groupEnd; i++) {
                 auto line = rows[i]->line;
+                if (auto nested = document.nestedFieldGroups.find(rows[i]->id);
+                    nested != document.nestedFieldGroups.end()) {
+                    // Only the nested fields inherit this column. The opener keeps one space.
+                    enclosingColumns.emplace(nested->second, FieldColumn{line, maxColumn});
+                    continue;
+                }
                 if (isTerminalAssignmentAnchor(*rows[i]) ||
                     ((enumValueColumn || parameterValueColumn) &&
                      lineSuffix(*rows[i]).find('=') == std::string_view::npos)) {
@@ -1560,8 +1594,11 @@ GroupId DocumentBuilder::createConsistentGroup() {
     return nextGroup_++;
 }
 
-AlignmentGroupId DocumentBuilder::createAlignmentGroup() {
-    return nextAlignmentGroup_++;
+AlignmentGroupId DocumentBuilder::createAlignmentGroup(DocId enclosingFieldValue) {
+    auto group = nextAlignmentGroup_++;
+    if (enclosingFieldValue)
+        document_.nestedFieldGroups.emplace(document_.nodes.at(enclosingFieldValue).id, group);
+    return group;
 }
 
 DocId DocumentBuilder::alignmentAnchor(
@@ -1615,7 +1652,7 @@ RenderedDocument DocumentRenderer::renderAligned(
     flatten(document, document.root, {}, atoms);
     RenderOptions options;
     options.breaks = layout.breaks;
-    auto alignment = computeAlignment(layout, config_);
+    auto alignment = computeAlignment(document, layout, config_);
     options.padding = std::move(alignment.padding);
     options.alignedContinuations = std::move(alignment.continuations);
     options = solve(atoms, config_, std::move(options));

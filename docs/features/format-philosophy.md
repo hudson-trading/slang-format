@@ -218,6 +218,8 @@ localparam entry_t entries[2] = '{
 
 ### Alignment Model
 
+A nested struct initializer starts one space after its field's colon. Its field names keep their usual indentation, and scalar values line up with the outer values when the keys fit within the column and padding limits. Wider inner keys align locally.
+
 Each alignable row produces a tree of `AlignCell`s derived from its syntax. Consecutive compatible rows form a group, and the framework computes maximum widths per column and emits each row with padding between columns. When subtree shapes diverge within a group, the framework collapses the divergent subtree so top-level columns (names) still align even when deeper details differ.
 
 Member kinds the formatter currently understands:
