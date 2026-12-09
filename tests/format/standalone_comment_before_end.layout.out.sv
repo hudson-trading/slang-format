@@ -2,12 +2,12 @@
 module m;
     always_comb case (sel)
         0: begin
-        // Hold the current value.
+            // Hold the current value.
         end
         1: begin
             value = 1;
 
-        /* Last action in this arm. */
+            /* Last action in this arm. */
         end
         2: begin  // Opening comment.
         end  // Closing comment.

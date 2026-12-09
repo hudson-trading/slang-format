@@ -910,6 +910,12 @@ private:
         NormalizedToken normalized;
         normalized.token = token;
         normalized.parentKind = parent.kind;
+        if (token.kind == TokenKind::EndKeyword && parent.parent) {
+            if (auto stmt = parent.parent->as_if<ConditionalStatementSyntax>())
+                normalized.endBeforeElse = stmt->elseClause != nullptr;
+            else if (auto gen = parent.parent->as_if<IfGenerateSyntax>())
+                normalized.endBeforeElse = gen->elseClause != nullptr;
+        }
         normalized.syntaxDepth = depth;
         normalized.inDataType = inDataType;
         normalized.fromMacroExpansion = sourceManager && token && token.location() &&
