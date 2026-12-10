@@ -3225,6 +3225,52 @@ private:
         return true;
     }
 
+    bool lowerStringPair(const NormalizedList& list) {
+        if (list.children.size() != 3 || forceInlineLists || inMultipleConcatenation ||
+            (list.parentKind != SyntaxKind::ConcatenationExpression &&
+             list.parentKind != SyntaxKind::SimpleAssignmentPattern &&
+             list.parentKind != SyntaxKind::StructuredAssignmentPattern))
+            return false;
+
+        auto stringEntry = [](const NormalizedChild& child) {
+            auto item = childNode(child);
+            if (!item || !item->syntax || item->verbatim || item->verbatimFirstToken ||
+                !item->leading.empty())
+                return false;
+            if (auto field = item->syntax->as_if<AssignmentPatternItemSyntax>()) {
+                return field->key->kind == SyntaxKind::IdentifierName &&
+                       field->expr->kind == SyntaxKind::StringLiteralExpression;
+            }
+            return item->kind == SyntaxKind::StringLiteralExpression;
+        };
+        if (!stringEntry(list.children.front()) || !stringEntry(list.children.back()))
+            return false;
+        auto comma = std::get_if<size_t>(&list.children[1].value);
+        auto first = firstTokenIndex(list.children.front());
+        const auto& tokens = normalized.tokens();
+        if (!comma || tokens.at(*comma).token.kind != TokenKind::Comma || !first || !lastToken ||
+            !lastToken->trailing.empty() || !tokens.at(list.endTokenIndex).leading.empty())
+            return false;
+        for (size_t i = *first; i < list.endTokenIndex; i++) {
+            const auto& token = tokens[i];
+            if (!token.leading.empty() || !token.trailing.empty() || token.fromMacroExpansion ||
+                token.token.rawText().find_first_of("\r\n") != std::string_view::npos)
+                return false;
+        }
+
+        auto begin = mark();
+        bool savedSuppressAlignment = suppressAlignment;
+        suppressAlignment = true;
+        lowerChild(list.children.front());
+        lowerChild(list.children[1]);
+        append(builder.softLine(1));
+        spacingProvided = true;
+        lowerChild(list.children.back());
+        suppressAlignment = savedSuppressAlignment;
+        append(builder.relativeAnchor(0, capture(begin)));
+        return true;
+    }
+
     void lowerDynamicList(
         const NormalizedList& list,
         std::span<const AlignmentGroupId> columns = {}
@@ -3429,6 +3475,10 @@ private:
                        childContainsMacro(child) || childHasStandaloneConditional(child);
             })) {
             lowerDynamicList(list, row->second);
+            currentAlignmentGroup = savedAlignmentGroup;
+            return;
+        }
+        if (lowerStringPair(list)) {
             currentAlignmentGroup = savedAlignmentGroup;
             return;
         }
