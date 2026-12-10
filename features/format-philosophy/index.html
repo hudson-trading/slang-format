@@ -597,6 +597,15 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#array-initializers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Array initializers
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#alignment-model" class="md-nav__link">
     <span class="md-ellipsis">
       Alignment Model
@@ -775,6 +784,15 @@
   
     <nav class="md-nav" aria-label="Alignment">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#array-initializers" class="md-nav__link">
+    <span class="md-ellipsis">
+      Array initializers
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#alignment-model" class="md-nav__link">
@@ -976,7 +994,19 @@ indent from the statement. Nested expressions retain their own continuation anch
 <span class="k">input</span><span class="w">  </span><span class="kt">logic</span><span class="w">        </span><span class="n">valid</span><span class="p">,</span>
 <span class="k">output</span><span class="w"> </span><span class="kt">logic</span><span class="w"> </span><span class="p">[</span><span class="mi">15</span><span class="o">:</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="n">data_out</span>
 </code></pre></div>
+<h3 id="array-initializers">Array initializers<a class="headerlink" href="#array-initializers" title="Permanent link">&para;</a></h3>
+<p>Nested positional initializers use one row per inner array. Arrays of structs use one row per record when its fields fit on a line. Consecutive rows with the same shape align corresponding entries. A change in field order starts a new alignment group.</p>
+<div class="language-systemverilog highlight"><pre><span></span><code><span class="k">localparam</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">grid</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">&#39;{</span>
+<span class="w">    </span><span class="p">&#39;{</span><span class="mi">1</span><span class="p">,</span><span class="w">   </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span>
+<span class="w">    </span><span class="p">&#39;{</span><span class="mi">400</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w">  </span><span class="mi">6</span><span class="p">}</span>
+<span class="p">};</span>
+<span class="k">localparam</span><span class="w"> </span><span class="n">entry_t</span><span class="w"> </span><span class="n">entries</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">&#39;{</span>
+<span class="w">    </span><span class="p">&#39;{</span><span class="nl">tag:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w">   </span><span class="nl">value:</span><span class="w"> </span><span class="mi">10</span><span class="p">},</span>
+<span class="w">    </span><span class="p">&#39;{</span><span class="nl">tag:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="nl">value:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
+<span class="p">};</span>
+</code></pre></div>
 <h3 id="alignment-model">Alignment Model<a class="headerlink" href="#alignment-model" title="Permanent link">&para;</a></h3>
+<p>A nested struct initializer starts one space after its field's colon. Its field names keep their usual indentation, and scalar values line up with the outer values when the keys fit within the column and padding limits. Wider inner keys align locally.</p>
 <p>Each alignable row produces a tree of <code>AlignCell</code>s derived from its syntax. Consecutive compatible rows form a group, and the framework computes maximum widths per column and emits each row with padding between columns. When subtree shapes diverge within a group, the framework collapses the divergent subtree so top-level columns (names) still align even when deeper details differ.</p>
 <p>Member kinds the formatter currently understands:</p>
 <table>
