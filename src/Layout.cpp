@@ -548,7 +548,8 @@ private:
             case NormalizedTriviaKind::BlankLine:
                 hardLine(
                     trivia.preserveEmptyLines ? static_cast<int>(trivia.lineBreakCount)
-                                              : cappedLineBreaks(trivia.lineBreakCount)
+                                              : cappedLineBreaks(trivia.lineBreakCount),
+                    lastToken && lastToken == dynamicListSeparator
                 );
                 break;
             case NormalizedTriviaKind::Comment: {
@@ -3284,10 +3285,12 @@ private:
             append(builder.softLine(listPriority, prefixComment ? " " : "", group));
         spacingProvided = true;
         bool savedDynamicList = inDynamicList;
+        auto savedListSeparator = dynamicListSeparator;
         GroupId savedDynamicGroup = currentDynamicGroup;
         bool savedDynamicListForceVertical = dynamicListForceVertical;
         bool savedDynamicListLikelyVertical = dynamicListLikelyVertical;
         inDynamicList = true;
+        dynamicListSeparator = lastToken;
         currentDynamicGroup = group;
         dynamicListForceVertical = forceVertical || hasEscapedIdentifier;
         dynamicListLikelyVertical = forceVertical || hasEscapedIdentifier ||
@@ -3328,6 +3331,7 @@ private:
                             append(builder.hardLine(1, true));
                         else
                             append(builder.softLine(listPriority, " ", group));
+                        dynamicListSeparator = lastToken;
                         if (!forceVertical && column < columns.size())
                             append(
                                 builder.alignmentAnchor(0, currentMemberKind, columns[column++])
@@ -3339,6 +3343,7 @@ private:
         }
         suppressAlignment = savedSuppressAlignment;
         inDynamicList = savedDynamicList;
+        dynamicListSeparator = savedListSeparator;
         currentDynamicGroup = savedDynamicGroup;
         dynamicListForceVertical = savedDynamicListForceVertical;
         dynamicListLikelyVertical = savedDynamicListLikelyVertical;
@@ -3912,6 +3917,8 @@ private:
     bool suppressCaseAlignment = false;
     bool awaitingClosingTrivia = false;
     bool inDynamicList = false;
+    // The opener or comma whose break supplies the next list item's continuation indent.
+    const NormalizedToken* dynamicListSeparator = nullptr;
     GroupId currentDynamicGroup = 0;
     AlignmentGroupId currentAlignmentGroup = 0;
     Token lastFieldColon;
