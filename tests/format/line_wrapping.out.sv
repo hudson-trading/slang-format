@@ -276,7 +276,7 @@ module line_wrapping;
                                    + delta_long_signal + epsilon_long_signal;
 
     // ---- Short expressions that fit inline (no wrapping) ----
-    assign result = alpha_long_signal + beta_long_signal;
+    assign result     = alpha_long_signal + beta_long_signal;
     assign output_val = condition_long_flag ? alpha_long_signal : beta_long_signal;
 
     always_comb aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa =

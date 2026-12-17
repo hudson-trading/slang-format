@@ -39,5 +39,5 @@ module member_trivia;
 
     // Output logic
     assign data_out = (state == 2'b01) ? 8'hFF : 8'h00;
-    assign ready = (state == 2'b00);
+    assign ready    = (state == 2'b00);
 endmodule
