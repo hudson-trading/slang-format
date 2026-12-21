@@ -38,11 +38,12 @@ ListStyle getListStyle(SyntaxKind parentKind, size_t listIndex) {
         case SyntaxKind::ParallelBlockStatement: return listIndex == 1 ? ListStyle::Vertical : ListStyle::Inline; // items
         case SyntaxKind::ParameterPortList: return ListStyle::Vertical; // declarations
         case SyntaxKind::ParameterValueAssignment: return ListStyle::Dynamic; // parameters
-        case SyntaxKind::Production: return ListStyle::Vertical; // rules
         case SyntaxKind::ProgramDeclaration: return listIndex == 1 ? ListStyle::Body : ListStyle::Inline; // members
         case SyntaxKind::ProgramHeader: return ListStyle::Vertical; // imports
         case SyntaxKind::RandCaseStatement: return listIndex == 1 ? ListStyle::Vertical : ListStyle::Inline; // items
+        case SyntaxKind::RandSequenceStatement: return listIndex == 1 ? ListStyle::Vertical : ListStyle::Inline; // productions
         case SyntaxKind::RangeList: return ListStyle::Dynamic; // valueRanges
+        case SyntaxKind::RsCodeBlock: return ListStyle::Vertical; // items
         case SyntaxKind::SequentialBlockStatement: return listIndex == 1 ? ListStyle::Vertical : ListStyle::Inline; // items
         case SyntaxKind::SimpleAssignmentPattern: return ListStyle::Dynamic; // items
         case SyntaxKind::SpecifyBlock: return listIndex == 1 ? ListStyle::Body : ListStyle::Inline; // items
