@@ -3278,10 +3278,15 @@ private:
                                                                       : 1;
         bool prefixComment = !list.children.empty() &&
                              childStartsWithInlineBlockComment(list.children.front());
+        // Production rules follow `name :`, so they keep a space when the list stays flat,
+        // break after each `|`, and leave the closing `;` on the last rule's line.
+        bool productionRules = list.parentKind == SyntaxKind::Production;
         if (hasEscapedIdentifier || forceVertical)
             append(builder.hardLine(1, true));
         else
-            append(builder.softLine(listPriority, prefixComment ? " " : "", group));
+            append(
+                builder.softLine(listPriority, prefixComment || productionRules ? " " : "", group)
+            );
         spacingProvided = true;
         bool savedDynamicList = inDynamicList;
         GroupId savedDynamicGroup = currentDynamicGroup;
@@ -3315,7 +3320,8 @@ private:
             emittedListContent = true;
             if (auto tokenIndex = std::get_if<size_t>(&child.value)) {
                 auto token = normalized.tokens().at(*tokenIndex).token;
-                if (token && token.kind == TokenKind::Comma) {
+                if (token && (token.kind == TokenKind::Comma ||
+                              (productionRules && token.kind == TokenKind::Or))) {
                     bool carriesFollowingMacro = std::ranges::any_of(
                         normalized.tokens().at(*tokenIndex).trailing,
                         [](const NormalizedTrivia& trivia) {
@@ -3347,6 +3353,10 @@ private:
         if (hasComment && list.parentKind == SyntaxKind::HierarchicalInstance)
             listIndent += 2;
         auto indented = builder.indent(listIndent, contents);
+        if (productionRules) {
+            append(indented);
+            return;
+        }
         append(builder.concat(
             {indented,
              forceVertical ? builder.hardLine(1, true) : builder.softLine(listPriority, "", group)}
