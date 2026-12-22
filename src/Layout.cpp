@@ -1943,15 +1943,16 @@ private:
         return depth;
     }
 
-    bool childIsMacroOnly(const NormalizedChild& child) const {
-        bool hasMacro = false;
+    const NormalizedTrivia* macroOnlyChild(const NormalizedChild& child) const {
+        const NormalizedTrivia* macro = nullptr;
         bool hasRealToken = false;
         auto visit = [&](const auto& self, const NormalizedChild& nested) -> void {
             if (auto token = std::get_if<size_t>(&nested.value)) {
                 const auto& normalizedToken = normalized.tokens().at(*token);
                 auto classifyTrivia = [&](const auto& triviaList) {
                     for (const auto& trivia : triviaList) {
-                        hasMacro = hasMacro || trivia.kind == NormalizedTriviaKind::MacroUsage;
+                        if (!macro && trivia.kind == NormalizedTriviaKind::MacroUsage)
+                            macro = &trivia;
                         hasRealToken = hasRealToken ||
                                        (trivia.kind == NormalizedTriviaKind::Verbatim &&
                                         !trivia.text.empty());
@@ -1976,7 +1977,7 @@ private:
                 self(self, listChild);
         };
         visit(visit, child);
-        return hasMacro && !hasRealToken;
+        return hasRealToken ? nullptr : macro;
     }
 
     bool childMacroJoinsFollowing(const NormalizedChild& child) const {
@@ -2949,6 +2950,7 @@ private:
             }
             return false;
         });
+        std::vector<std::string_view> uvmBlocks;
         bool previousMacroRecovery = false;
         bool dedentAfterAssignmentConditional = false;
         bool previousItemSkipped = false;
@@ -2968,7 +2970,16 @@ private:
                                                !conditionalAssignmentStack.empty() &&
                                                conditionalAssignmentStack.back();
             bool groupedMacro = previousMacroRecovery || closesAssignmentConditional;
-            bool currentMacroOnly = childIsMacroOnly(list.children[i]);
+            const auto* macro = macroOnlyChild(list.children[i]);
+            bool currentMacroOnly = macro != nullptr;
+            std::string_view macroName;
+            if (macro && macro->syntax && macro->placement == TriviaPlacement::Standalone)
+                macroName = macro->syntax->getFirstToken().rawText();
+            if (!currentMacroOnly)
+                uvmBlocks.clear();
+            else if (!uvmBlocks.empty() && macroName.ends_with("_end") &&
+                     macroName.substr(0, macroName.size() - 4) == uvmBlocks.back())
+                uvmBlocks.pop_back();
             bool macroJoinsFollowing = childMacroJoinsFollowing(list.children[i]);
             bool containsMacro = childContainsMacro(list.children[i]);
             bool hasSemicolon = childHasSemicolon(list.children[i]);
@@ -3074,6 +3085,9 @@ private:
             }
             if (dedentAfterAssignmentConditional || closesAssignmentConditional)
                 itemIndent = 0;
+            itemIndent += static_cast<int>(uvmBlocks.size() * config.indentWidth.get());
+            if (macroName.starts_with("`uvm_") && macroName.ends_with("_begin"))
+                uvmBlocks.push_back(macroName.substr(0, macroName.size() - 6));
 
             if (groupedPort) {
                 append(builder.text(" "));
