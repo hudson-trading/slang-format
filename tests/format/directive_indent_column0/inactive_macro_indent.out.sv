@@ -3,8 +3,8 @@ module checks;
     `include "checks.svh"
 
     /* checks begin */
-        `CHECK(a)
-        `CHECK(b)
+    `CHECK(a)
+    `CHECK(b)
     /* checks end */
 `endif
 endmodule
