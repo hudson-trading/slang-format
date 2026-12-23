@@ -1,9 +1,9 @@
 `ifndef OUTER
 module column0_body (
-    input logic clk,
-    input logic rst_n,
+    input  logic       clk,
+    input  logic       rst_n,
 `ifndef HAS_SIDEBAND
-    input logic [3:0] sideband_in,
+    input  logic [3:0] sideband_in,
 `endif
     output logic [7:0] out
 );
