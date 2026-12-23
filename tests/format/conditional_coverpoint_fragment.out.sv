@@ -1,4 +1,4 @@
 `ifndef F
-    p: coverpoint aiff (1) {
+    p: coverpoint a iff (1) {
 }
 `endif
