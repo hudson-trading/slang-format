@@ -364,6 +364,7 @@ private:
         }
 
         std::vector<size_t> nestedConditionalIndents;
+        size_t localBaseline = baseline;
         size_t listIndent = !memberOwned && conditionalDepth > itemFinalConditionalDepth &&
                                     !dedentListConditionalDirective
                                 ? static_cast<size_t>(conditionalIndentWidth())
@@ -394,9 +395,14 @@ private:
                                 directiveKind == SyntaxKind::EndIfDirective;
             if (closesNested && !nestedConditionalIndents.empty())
                 nestedConditionalIndents.pop_back();
-            size_t relativeIndent = memberOwned          ? 0
-                                    : indent >= baseline ? indent - baseline
-                                                         : indent;
+            // Preserve nesting within a run of lines to the left of the branch baseline.
+            // Blank lines and column-zero directives don't establish indentation.
+            size_t relativeIndent = 0;
+            if (!memberOwned && !line.empty() &&
+                (!indentDirectivesFromColumn0() || directiveKind == SyntaxKind::Unknown)) {
+                localBaseline = indent >= baseline ? baseline : std::min(localBaseline, indent);
+                relativeIndent = indent - localBaseline;
+            }
             if (!nestedConditionalIndents.empty())
                 relativeIndent = std::max(relativeIndent, nestedConditionalIndents.back());
             relativeIndent += listIndent;
