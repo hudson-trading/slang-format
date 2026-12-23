@@ -305,7 +305,8 @@ private:
                 );
             }
             auto subparsed = NormalizedFormatDocument::build(
-                tree->root(), &sourceManager, config.maxSyntaxDepth.get()
+                tree->root(), &sourceManager, config.maxSyntaxDepth.get(),
+                config.spacesBeforeTrailingComment.get()
             );
             auto document = Lowerer(subparsed, branchConfig, stage).build();
             DocumentRenderer renderer(branchConfig);
