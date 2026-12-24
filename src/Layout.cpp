@@ -2166,6 +2166,23 @@ private:
         }
     }
 
+    void lowerConditionalConstraint(const NormalizedNode& node) {
+        bool braced = false;
+        for (const auto& child : node.children) {
+            auto nested = childNode(child);
+            if (nested && nested->kind == SyntaxKind::ConditionalConstraint) {
+                // Only the true branch is a direct child. An else-if stays with its else.
+                lowerIndentedChild(child);
+                continue;
+            }
+            if (nested && nested->kind == SyntaxKind::ConstraintBlock)
+                braced = true;
+            if (nested && nested->kind == SyntaxKind::ElseConstraintClause && !braced)
+                hardLine();
+            lowerChild(child);
+        }
+    }
+
     void lowerConditional(const NormalizedNode& node) {
         bool sawStatement = false;
         bool statementWasBlock = false;
@@ -3734,6 +3751,8 @@ private:
         }
         if (node.kind == SyntaxKind::ConditionalStatement)
             lowerConditional(node);
+        else if (node.kind == SyntaxKind::ConditionalConstraint)
+            lowerConditionalConstraint(node);
         else if (node.kind == SyntaxKind::PropertyDeclaration)
             lowerAssertionDeclaration(node, TokenKind::EndPropertyKeyword);
         else if (node.kind == SyntaxKind::SequenceDeclaration)
