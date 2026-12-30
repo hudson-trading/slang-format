@@ -4,7 +4,7 @@ module m;
         palette_pkg::mix(
             .strength(3),
 
-        .red      (1),  // Warm tone.
+            .red  (1),  // Warm tone.
             .blue (2)
         );
 endmodule
