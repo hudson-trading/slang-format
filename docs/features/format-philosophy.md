@@ -205,6 +205,13 @@ output logic [15:0] data_out
 
 ### Array initializers
 
+Pairs of string literals stay on one line when they fit. When a pair wraps, the second entry lines up under the first and the closing brace follows the last string. This also applies to two named fields with string literal values.
+
+```systemverilog
+.caption ({"Select the foreground or background palette. ",
+           "Press the highlighted key to select a different color for this layer."}),
+```
+
 Nested positional initializers use one row per inner array. Arrays of structs use one row per record when its fields fit on a line. Consecutive rows with the same shape align corresponding entries. A change in field order starts a new alignment group.
 
 ```systemverilog
