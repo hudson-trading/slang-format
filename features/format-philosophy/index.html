@@ -857,8 +857,10 @@
 <p>Module and interface declaration ports are always vertical. Instance connections
 can stay inline when there are at most two connections and they fit within the
 column limit. Three or more connections are always vertical, one per line.
-Comments, macros, escaped identifiers, and parameter overrides can also force a
-shorter connection list to become vertical.</p>
+Shorthand connections such as <code>(.tick, .enable)</code> can stay inline after multiline
+parameter overrides. Parameter overrides can force explicit connections onto
+separate lines. Comments, macros, and escaped identifiers can also force a
+shorter list to become vertical.</p>
 <div class="language-systemverilog highlight"><pre><span></span><code><span class="n">Child</span>
 <span class="w">  </span><span class="n">u_small</span><span class="w"> </span><span class="p">(.</span><span class="n">in</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="p">.</span><span class="n">out</span><span class="p">(</span><span class="n">b</span><span class="p">));</span>
 
@@ -995,6 +997,10 @@ indent from the statement. Nested expressions retain their own continuation anch
 <span class="k">output</span><span class="w"> </span><span class="kt">logic</span><span class="w"> </span><span class="p">[</span><span class="mi">15</span><span class="o">:</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="n">data_out</span>
 </code></pre></div>
 <h3 id="array-initializers">Array initializers<a class="headerlink" href="#array-initializers" title="Permanent link">&para;</a></h3>
+<p>Pairs of string literals stay on one line when they fit. When a pair wraps, the second entry lines up under the first and the closing brace follows the last string. This also applies to two named fields with string literal values.</p>
+<div class="language-systemverilog highlight"><pre><span></span><code><span class="p">.</span><span class="n">caption</span><span class="w"> </span><span class="p">({</span><span class="s">&quot;Select the foreground or background palette. &quot;</span><span class="p">,</span>
+<span class="w">           </span><span class="s">&quot;Press the highlighted key to select a different color for this layer.&quot;</span><span class="p">}),</span>
+</code></pre></div>
 <p>Nested positional initializers use one row per inner array. Arrays of structs use one row per record when its fields fit on a line. Consecutive rows with the same shape align corresponding entries. A change in field order starts a new alignment group.</p>
 <div class="language-systemverilog highlight"><pre><span></span><code><span class="k">localparam</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">grid</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">&#39;{</span>
 <span class="w">    </span><span class="p">&#39;{</span><span class="mi">1</span><span class="p">,</span><span class="w">   </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span>
