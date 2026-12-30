@@ -25,8 +25,10 @@ Lists are either always vertical, always inline (like array dimensions), or dyna
 Module and interface declaration ports are always vertical. Instance connections
 can stay inline when there are at most two connections and they fit within the
 column limit. Three or more connections are always vertical, one per line.
-Comments, macros, escaped identifiers, and parameter overrides can also force a
-shorter connection list to become vertical.
+Shorthand connections such as `(.tick, .enable)` can stay inline after multiline
+parameter overrides. Parameter overrides can force explicit connections onto
+separate lines. Comments, macros, and escaped identifiers can also force a
+shorter list to become vertical.
 
 ```systemverilog
 Child

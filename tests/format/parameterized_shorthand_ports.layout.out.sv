@@ -3,10 +3,7 @@ module m;
     sample_monitor #(
         .LEVEL(3),
         .COUNT(8)
-    ) probe (
-        .tick,
-        .enable
-    );
+    ) probe (.tick, .enable);
 
     sample_monitor #(
         .LEVEL(3),

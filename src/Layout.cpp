@@ -2633,10 +2633,10 @@ private:
         size_t typeWidth = node.syntax ? node.syntax->getFirstToken().rawText().size() : 0;
         bool hierarchyWide = config.columnLimit.get() && hierarchyInstanceCount == 1 &&
                              hasParameters && typeWidth >= 10;
-        bool connectionShapeVertical =
-            maxConnectionCount > constants::maxInlineInstanceConnections ||
-            (hierarchyWide && maxConnectionCount > 1) ||
-            (parameterCount > 1 && maxConnectionCount > 1 && !allConnectionsShorthand);
+        bool connectionShapeVertical = maxConnectionCount >
+                                           constants::maxInlineInstanceConnections ||
+                                       (maxConnectionCount > 1 && !allConnectionsShorthand &&
+                                        (hierarchyWide || parameterCount > 1));
         connectionsVertical = connectionsVertical || connectionShapeVertical;
         bool parametersVertical = parameterCount > 1 || parameterHasComment ||
                                   connectionShapeVertical ||
