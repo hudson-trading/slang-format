@@ -783,6 +783,9 @@ private:
                 }
                 lastWasMacro = false;
                 if (conditionalDepth > 0 && trivia.text.find('\n') != std::string::npos) {
+                    // The first recovered line can continue a parsed token's line.
+                    if (!lineStart && !spacingProvided && slang::isTabOrSpace(trivia.text.front()))
+                        append(builder.text(" "));
                     emitConditionalVerbatim(trivia.text, true, trivia.conditionalDepthChange);
                     break;
                 }
