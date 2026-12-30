@@ -29,6 +29,6 @@ endinterface
 module axi_user (
     axi_lite_if.master bus
 );
-    assign bus.awaddr = 32'h1000;
+    assign bus.awaddr  = 32'h1000;
     assign bus.awvalid = 1'b1;
 endmodule

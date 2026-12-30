@@ -1071,7 +1071,6 @@ private:
                       (token.kind == TokenKind::LessThanEquals &&
                        isAssignmentKind(normalizedToken.parentKind))) &&
                      currentMemberKind != SyntaxKind::CoverageBins &&
-                     currentMemberKind != SyntaxKind::ContinuousAssign &&
                      currentMemberKind != SyntaxKind::PathDeclaration &&
                      currentMemberKind != SyntaxKind::Declarator && !parameterPortDepth &&
                      !suppressEscapedAlignment) {

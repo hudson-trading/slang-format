@@ -1076,6 +1076,7 @@ ComputedAlignment computeAlignment(
             bool proceduralBlock = constants::isProceduralBlockAlignKind(key.kind);
             bool statement = key.kind == slang::syntax::SyntaxKind::ExpressionStatement ||
                              key.kind == slang::syntax::SyntaxKind::ParameterDeclarationStatement ||
+                             key.kind == slang::syntax::SyntaxKind::ContinuousAssign ||
                              key.kind == slang::syntax::SyntaxKind::DataDeclaration;
             int threshold = statement ? config.alignment.get().statementGapLines.get()
                                       : config.alignment.get().listGapLines.get();
