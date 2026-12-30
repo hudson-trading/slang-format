@@ -958,6 +958,14 @@ ComputedAlignment computeAlignment(
         auto it = std::ranges::lower_bound(lineEnds, offset);
         return it == lineEnds.end() ? layout.text.size() : *it;
     };
+    auto isConditionalDirectiveLine = [](std::string_view text) {
+        for (std::string_view directive : {"`ifdef", "`ifndef", "`elsif", "`else", "`endif"}) {
+            if (text.starts_with(directive) &&
+                (text.size() == directive.size() || !slang::isValidCIdChar(text[directive.size()])))
+                return true;
+        }
+        return false;
+    };
     auto separatorCount = [&](size_t previousLine, size_t nextLine, int limit,
                               bool ignoreContent = false) {
         int separators = 0;
@@ -978,6 +986,10 @@ ComputedAlignment computeAlignment(
             else if (text.starts_with("//") || text.starts_with("/*") || text.starts_with('*') ||
                      text.starts_with("*/")) {
                 commentLines++;
+            }
+            else if (isConditionalDirectiveLine(text)) {
+                // A conditional directive between two rows does not end the group.
+                continue;
             }
             else {
                 if (!ignoreContent)
