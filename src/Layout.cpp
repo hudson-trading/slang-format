@@ -783,7 +783,12 @@ private:
                 }
                 lastWasMacro = false;
                 if (conditionalDepth > 0 && trivia.text.find('\n') != std::string::npos) {
+                    // Keep the line breaks around the text, as the unconditional path does.
+                    if (trivia.placement == TriviaPlacement::Standalone && !lineStart)
+                        hardLine();
                     emitConditionalVerbatim(trivia.text, true, trivia.conditionalDepthChange);
+                    if (trivia.endsLine && !lineStart)
+                        hardLine();
                     break;
                 }
                 if (trivia.placement == TriviaPlacement::Inline &&

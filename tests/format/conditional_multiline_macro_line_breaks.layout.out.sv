@@ -10,14 +10,17 @@
     covergroup followed_by_bins;
         xy: cross x, y {
             `EXCLUDE(skip_x,
-            x)ignore_bins skip_y = binsof (y) intersect {0};
+            x)
+            ignore_bins skip_y = binsof (y) intersect {0};
         }
     endgroup
 
     covergroup followed_by_macro;
-        xy: cross x, y {`EXCLUDE(skip_x,
+        xy: cross x, y {
+        `EXCLUDE(skip_x,
         x)
-        `EXCLUDE(skip_y, y)}
+        `EXCLUDE(skip_y, y)
+        }
     endgroup
 
 `endif
